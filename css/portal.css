@@ -1,0 +1,733 @@
+/* ==========================================================================
+   اکستنشن‌های سیستم طراحی برای پنل استاد، پنل دانشجو و صفحه ورود
+   وابسته به متغیرهای رنگی css/styles.css در هر ۴ تم (paper, carbon, sepia, contrast)
+   ========================================================================== */
+
+/* پوسته اصلی پنل‌های کاربری (مشابه .portal-shell در صفحه مستندات) */
+.portal-app-shell {
+  display: block;
+  min-height: 100vh;
+  background: var(--bg-canvas);
+  color: var(--ink-1);
+}
+
+@media (min-width: 1024px) {
+  .portal-app-shell {
+    display: grid;
+    grid-template-columns: 268px minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.portal-main {
+  min-width: 0;
+  padding: 1.5rem 1rem 3.5rem;
+}
+
+@media (min-width: 768px) {
+  .portal-main {
+    padding: 2rem 2rem 4rem;
+  }
+}
+
+.portal-main-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+/* دکمه ناوبری عمودی پنل‌ها (هماهنگ با .nav-chapter-link) */
+.portal-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  border-right: 1px solid var(--line-strong);
+  padding-right: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.portal-nav-btn {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  padding: 0.5rem 0.78rem 0.5rem 0.55rem;
+  margin-right: -1px;
+  border: none;
+  border-right: 2px solid transparent;
+  border-radius: 0.45rem 0 0 0.45rem;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-align: right;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.portal-nav-btn:hover {
+  color: var(--ink-1);
+  background: var(--bg-hover);
+}
+
+.portal-nav-btn.is-active {
+  color: var(--accent);
+  font-weight: 700;
+  background: var(--accent-soft);
+  border-right-color: var(--accent);
+}
+
+.portal-nav-btn .portal-nav-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.portal-nav-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  padding: 0 0.35rem;
+  border-radius: 9999px;
+  background: var(--danger);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme="contrast"] .portal-nav-count {
+  color: #000000;
+}
+
+/* کارت‌های شاخص کلیدی (KPI) */
+.kpi-card {
+  position: relative;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  padding: 1rem 1.15rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.5rem;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.kpi-card:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.kpi-card-label {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.kpi-card-value {
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--ink-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-card-sub {
+  font-size: 0.74rem;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+/* نشان وضعیت چندمنظوره */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.18rem 0.58rem;
+  border-radius: 9999px;
+  font-size: 0.71rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  background: var(--bg-subtle);
+  color: var(--ink-2);
+}
+
+.status-badge--accent,
+.status-badge[data-tone="accent"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+
+.status-badge--warm,
+.status-badge[data-tone="warm"] {
+  background: var(--warm-soft);
+  color: var(--warm);
+  border-color: var(--warm-border);
+}
+
+.status-badge--danger,
+.status-badge[data-tone="danger"] {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: var(--danger-border);
+}
+
+.status-badge--neutral,
+.status-badge[data-tone="neutral"] {
+  background: var(--bg-subtle);
+  color: var(--ink-2);
+  border-color: var(--line);
+}
+
+/* برچسب فازهای ۰ تا ۴ */
+.phase-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.16rem 0.55rem;
+  border-radius: 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  background: var(--bg-subtle);
+  color: var(--ink-2);
+}
+
+.phase-pill[data-phase="0"] {
+  background: var(--bg-subtle);
+  color: var(--ink-2);
+  border-color: var(--line-strong);
+}
+
+.phase-pill[data-phase="1"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+
+.phase-pill[data-phase="2"] {
+  background: var(--warm-soft);
+  color: var(--warm);
+  border-color: var(--warm-border);
+}
+
+.phase-pill[data-phase="3"] {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  border-color: var(--accent);
+}
+
+.phase-pill[data-phase="4"] {
+  background: var(--warm-soft);
+  color: var(--warm);
+  border-color: var(--warm);
+}
+
+/* برچسب سطوح روبریک */
+.rubric-level-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.62rem;
+  border-radius: 0.45rem;
+  font-size: 0.73rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--bg-surface);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.rubric-level-pill:hover {
+  border-color: var(--line-strong);
+  color: var(--ink-1);
+}
+
+.rubric-level-pill[data-level="excellent"].is-active,
+.rubric-level-pill[data-level="excellent"][data-static] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+
+.rubric-level-pill[data-level="good"].is-active,
+.rubric-level-pill[data-level="good"][data-static] {
+  background: var(--bg-subtle);
+  color: var(--ink-1);
+  border-color: var(--accent-border);
+}
+
+.rubric-level-pill[data-level="acceptable"].is-active,
+.rubric-level-pill[data-level="acceptable"][data-static] {
+  background: var(--warm-soft);
+  color: var(--warm);
+  border-color: var(--warm-border);
+}
+
+.rubric-level-pill[data-level="needs_work"].is-active,
+.rubric-level-pill[data-level="needs_work"][data-static] {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: var(--danger-border);
+}
+
+/* کشوی کناری جزئیات (Drawer) */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(18, 18, 16, 0.48);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: flex-end;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.drawer-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.drawer-panel {
+  width: 100%;
+  max-width: 780px;
+  height: 100%;
+  background: var(--bg-canvas);
+  color: var(--ink-1);
+  border-right: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(-100%);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.drawer-backdrop.is-open .drawer-panel {
+  transform: translateX(0);
+}
+
+.drawer-header {
+  padding: 1rem 1.25rem;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.25rem;
+}
+
+/* مودال مرکزی (Modal) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  background: rgba(18, 18, 16, 0.48);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  background: var(--bg-surface);
+  color: var(--ink-1);
+  border: 1px solid var(--line-strong);
+  border-radius: 1rem;
+  padding: 1.35rem;
+  box-shadow: var(--shadow-md);
+}
+
+.modal-card--lg {
+  max-width: 740px;
+}
+
+/* نوار تب‌های افقی (Tab Strip) */
+.tab-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.5rem;
+}
+
+.tab-strip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.42rem 0.8rem;
+  border-radius: 0.45rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tab-strip-btn:hover {
+  color: var(--ink-1);
+  background: var(--bg-hover);
+}
+
+.tab-strip-btn.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-border);
+  font-weight: 700;
+}
+
+/* خط زمانی فعالیت‌ها و تاریخچه */
+.timeline-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-right: 1.1rem;
+  border-right: 1px solid var(--line-strong);
+}
+
+.timeline-item {
+  position: relative;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0.8rem 1rem;
+}
+
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  top: 1.05rem;
+  right: -1.42rem;
+  width: 0.56rem;
+  height: 0.56rem;
+  border-radius: 9999px;
+  background: var(--accent);
+  border: 2px solid var(--bg-canvas);
+}
+
+/* وضعیت خالی (Empty State) */
+.empty-state {
+  border: 1px dashed var(--line-strong);
+  background: var(--bg-subtle);
+  border-radius: 0.85rem;
+  padding: 2.25rem 1.25rem;
+  text-align: center;
+  color: var(--ink-3);
+}
+
+/* دکمه خطر ملایم */
+.btn-danger-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.8rem;
+  border-radius: 0.45rem;
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.btn-danger-soft:hover {
+  border-color: var(--danger);
+}
+
+/* برچسب و خطای فیلدهای فرم */
+.field-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-1);
+  margin-bottom: 0.32rem;
+}
+
+.field-error {
+  margin-top: 0.3rem;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--danger);
+}
+
+.field-hint {
+  margin-top: 0.28rem;
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+/* بنر هشدار یا اطلاع‌رسانی داخلی */
+.portal-alert {
+  border-radius: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  background: var(--bg-subtle);
+  color: var(--ink-1);
+  font-size: 0.8rem;
+}
+
+.portal-alert[data-tone="warn"] {
+  background: var(--warm-soft);
+  border-color: var(--warm-border);
+}
+
+.portal-alert[data-tone="danger"] {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+}
+
+.portal-alert[data-tone="accent"] {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+/* ==========================================================================
+   ویجت تقویم جلالی (۷ ستونه راست‌به‌چپ شنبه تا جمعه)
+   ========================================================================== */
+.jalali-cal-wrap {
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  border-radius: 0.95rem;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.jalali-cal-toolbar {
+  padding: 0.95rem 1.1rem;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.jalali-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-subtle);
+}
+
+.jalali-cal-weekday {
+  padding: 0.5rem 0.4rem;
+  text-align: center;
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--ink-3);
+  border-left: 1px solid var(--line);
+}
+
+.jalali-cal-weekday:last-child {
+  border-left: none;
+}
+
+.jalali-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  background: var(--line);
+  gap: 1px;
+}
+
+.jalali-cal-cell {
+  min-height: 108px;
+  padding: 0.42rem;
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.jalali-cal-cell.is-outside {
+  background: var(--bg-subtle);
+  opacity: 0.62;
+}
+
+.jalali-cal-cell.is-today {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.jalali-cal-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+
+.jalali-cal-day-num {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.jalali-cal-cell.is-today .jalali-cal-day-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.45rem;
+  height: 1.45rem;
+  padding: 0 0.28rem;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.jalali-cal-events {
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+  min-width: 0;
+}
+
+.jalali-cal-pill {
+  width: 100%;
+  text-align: right;
+  border: 1px solid var(--line);
+  border-right-width: 3px;
+  border-radius: 0.38rem;
+  padding: 0.22rem 0.38rem;
+  background: var(--bg-subtle);
+  color: var(--ink-1);
+  font-family: inherit;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  transition: border-color 0.15s ease, transform 0.12s ease, background-color 0.15s ease;
+}
+
+.jalali-cal-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+}
+
+.jalali-cal-pill[data-phase="1"] {
+  border-right-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.jalali-cal-pill[data-phase="2"] {
+  border-right-color: var(--warm);
+  background: var(--warm-soft);
+}
+
+.jalali-cal-pill[data-phase="3"] {
+  border-right-color: var(--accent-hover);
+  background: var(--accent-soft);
+}
+
+.jalali-cal-pill[data-phase="4"] {
+  border-right-color: var(--warm);
+  background: var(--warm-soft);
+}
+
+.jalali-cal-pill.is-mine {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-border);
+}
+
+@media (max-width: 767px) {
+  .jalali-cal-cell {
+    min-height: 76px;
+    padding: 0.25rem;
+  }
+  .jalali-cal-pill {
+    font-size: 0.62rem;
+    padding: 0.16rem 0.24rem;
+  }
+}
+
+/* چیدمان صفحه ورود یکپارچه */
+.login-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-canvas);
+}
+
+.login-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem 3rem;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 1.1rem;
+  padding: 1.75rem 1.5rem;
+  box-shadow: var(--shadow-md);
+}
+
+/* نوار پیشرفت خطی کوچک */
+.portal-progress-track {
+  width: 100%;
+  height: 0.48rem;
+  border-radius: 9999px;
+  background: var(--bg-muted);
+  overflow: hidden;
+}
+
+.portal-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+
+/* رپ جدول ریسپانسیو */
+.table-scroll-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  background: var(--bg-surface);
+}

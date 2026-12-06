@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>پنل دانشجو | درس تجارت الکترونیکی دانشگاه یزد</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/misc/Farsi-Digits/Vazirmatn-FD-font-face.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn FD', 'Vazirmatn', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Cascadia Code', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/portal.css" />
+</head>
+<body class="font-sans antialiased overflow-x-hidden">
+
+  <!-- نوار بالای موبایل -->
+  <header class="mobile-topbar">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button type="button" id="open-mobile-sidebar" class="btn-quiet py-1.5 px-2.5 text-xs shrink-0" aria-label="باز کردن منوی پنل">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        <span class="font-medium">منو</span>
+      </button>
+      <div class="min-w-0">
+        <div class="text-xs font-bold truncate">پنل دانشجو</div>
+        <div id="mobile-student-badge" class="text-[11px] font-light truncate" style="color:var(--ink-3)">در حال بارگذاری...</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <a href="index.html" class="btn-quiet py-1 px-2 text-xs no-underline">صورت پروژه</a>
+      <button type="button" id="mobile-logout-btn" class="btn-danger-soft py-1 px-2 text-xs">خروج</button>
+    </div>
+  </header>
+
+  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+  <div class="portal-app-shell">
+    <!-- ستون ناوبری عمودی چسبان (مشابه ساختار index.html) -->
+    <aside id="site-vertical-sidebar" class="vertical-sidebar" aria-label="منوی پنل دانشجو">
+      <div class="space-y-4">
+        <div class="flex items-center justify-between gap-2 pb-3 hairline-b">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-8 h-8 rounded-lg inline-flex items-center justify-center surface-sheet shrink-0" style="color:var(--accent)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            </span>
+            <div class="leading-snug min-w-0">
+              <div class="text-xs font-bold truncate">پرتال دانشجو</div>
+              <div class="text-[11px] font-light truncate" style="color:var(--ink-3)">تجارت الکترونیکی · دانشگاه یزد</div>
+            </div>
+          </div>
+          <button type="button" id="close-mobile-sidebar" class="lg:hidden btn-quiet py-1 px-2 text-xs" aria-label="بستن منو">✕</button>
+        </div>
+
+        <!-- کارت هویت دانشجو -->
+        <div class="surface-sheet rounded-xl p-3 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div id="sidebar-student-name" class="text-xs font-bold truncate">در حال بارگذاری...</div>
+              <div id="sidebar-project-title" class="text-[11px] font-light truncate mt-0.5" style="color:var(--ink-3)">عنوان پروژه ثبت نشده</div>
+            </div>
+            <span id="sidebar-student-id" class="status-badge font-mono shrink-0" data-tone="accent" dir="ltr">—</span>
+          </div>
+        </div>
+
+        <!-- منوی ۷ بخش اصلی -->
+        <nav aria-label="بخش‌های پنل دانشجو" class="space-y-2">
+          <div class="type-kicker px-2">بخش‌های پنل</div>
+          <ul class="portal-nav-list" id="student-nav-list">
+            <li>
+              <button type="button" data-view="overview" class="portal-nav-btn is-active">
+                <span class="portal-nav-meta">
+                  <span class="nav-chapter-num">۰۱</span>
+                  <span>پیشخوان دانشجو</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button type="button" data-view="profile" class="portal-nav-btn">
+                <span class="portal-nav-meta">
+                  <span class="nav-chapter-num">۰۲</span>
+                  <span>مشخصات و لینک‌های پروژه</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button type="button" data-view="self-eval" class="portal-nav-btn">
+                <span class="portal-nav-meta">
+                  <span class="nav-chapter-num">۰۳</span>
+                  <span>خودارزیابی روبریک</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button type="button" data-view="grade" class="portal-nav-btn">
+                <span class="portal-nav-meta">
+                  <span class="nav-chapter-num">۰۴</span>
+                  <span>نمره نهایی و کارنامه</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button type="button" data-view="activity" class="portal-nav-btn">
+                <span class="portal-nav-meta">
+                  <span class="nav-chapter-num">۰۵</span>
+                  <span>تاریخچه فعالیت‌ها و کامنت‌ها</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button type="button" data-view="calendar" class="portal-nav-btn">
+                <span class="portal-nav-meta">
+                  <span class="nav-chapter-num">۰۶</span>
+                  <span>تقویم و زمان ارائه‌ها</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button type="button" data-view="announcements" class="portal-nav-btn">
+                <span class="portal-nav-meta">
+                  <span class="nav-chapter-num">۰۷</span>
+                  <span>اطلاعیه‌های مهم</span>
+                </span>
+                <span id="nav-unread-badge" class="portal-nav-count is-hidden">۰</span>
+              </button>
+            </li>
+          </ul>
+
+          <div class="pt-2 mt-2 hairline-t space-y-1">
+            <a href="index.html" class="nav-chapter-link rounded-md" style="border-right:none">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" style="color:var(--accent)"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+              <span>صورت پروژه ↗</span>
+            </a>
+            <a href="workshops.html" class="nav-chapter-link rounded-md" style="border-right:none">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" style="color:var(--accent)"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              <span>ابزارهای کمکی ↗</span>
+            </a>
+          </div>
+        </nav>
+      </div>
+
+      <!-- پالت رنگ، صدا و خروج -->
+      <div class="pt-3 hairline-t space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="theme-swatch-bar" role="group" aria-label="پالت نمایش">
+            <button type="button" data-set-theme="paper" class="theme-swatch-btn is-active" style="background:#f5f3ee" title="پالت کاغذ روشن"></button>
+            <button type="button" data-set-theme="carbon" class="theme-swatch-btn" style="background:#181816" title="پالت تاریک"></button>
+            <button type="button" data-set-theme="sepia" class="theme-swatch-btn" style="background:#e6d8be" title="پالت سپیا"></button>
+            <button type="button" data-set-theme="contrast" class="theme-swatch-btn" style="background:#000000;border-color:#facc15" title="کنتراست بالا"></button>
+          </div>
+          <button type="button" id="audio-toggle-btn" data-audio-toggle class="btn-quiet p-1.5" title="صدای کلیک رابط کاربری" aria-label="صدای رابط کاربری" aria-pressed="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5 6 9H2v6h4l5 4V5Z"/>
+              <path data-sound-wave class="is-hidden" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
+              <path data-sound-mute d="m22 9-6 6M16 9l6 6"/>
+            </svg>
+          </button>
+        </div>
+
+        <button type="button" id="logout-btn" class="btn-danger-soft w-full text-xs">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>خروج از حساب کاربری</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- محتوای اصلی پنل دانشجو -->
+    <main class="portal-main">
+      <div class="portal-main-inner space-y-6">
+
+        <!-- بنر هشدار ذخیره‌سازی غیردائمی (در صورت نبود Redis روی Vercel) -->
+        <div id="storage-warning-banner" class="portal-alert is-hidden" data-tone="warn"></div>
+
+        <!-- وضعیت بارگذاری اولیه -->
+        <div id="student-loading-state" class="surface-sheet rounded-2xl p-8 text-center space-y-2">
+          <div class="text-sm font-bold">در حال دریافت اطلاعات پنل دانشجو...</div>
+          <div class="type-caption">لطفاً چند لحظه صبر کنید.</div>
+        </div>
+
+        <!-- خطای بارگذاری -->
+        <div id="student-error-state" class="portal-alert is-hidden space-y-3" data-tone="danger">
+          <div id="student-error-message" class="font-bold">خطا در دریافت اطلاعات پنل.</div>
+          <button type="button" id="retry-load-btn" class="btn-quiet text-xs">تلاش مجدد</button>
+        </div>
+
+        <!-- کانتینر نماهای ۷گانه -->
+        <div id="student-views-root" class="is-hidden space-y-8">
+
+          <!-- ===============================================================
+               نمای ۱: پیشخوان دانشجو (overview)
+               =============================================================== -->
+          <section id="view-overview" data-view-panel="overview" class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 hairline-b">
+              <div class="space-y-1">
+                <div class="type-kicker">نمای کلی وضعیت پروژه</div>
+                <h1 id="overview-greeting" class="type-section-title text-2xl md:text-3xl m-0">پیشخوان دانشجو</h1>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="refresh-dashboard-btn" class="btn-quiet text-xs">به‌روزرسانی اطلاعات</button>
+                <button type="button" data-jump-view="self-eval" class="btn-solid text-xs">تکمیل خودارزیابی</button>
+              </div>
+            </div>
+
+            <!-- ۴ کارت شاخص کلیدی (KPI) -->
+            <div id="overview-kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+
+            <!-- نوار وضعیت تحویل ۴ فاز -->
+            <div class="surface-sheet rounded-2xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="type-subheading text-base m-0">وضعیت تحویل فازهای چهارگانه</h2>
+                  <p class="type-caption m-0">عدم تحویل هر یک از فازهای ۱ تا ۳ به منزله کسر ۰.۵ نمره از بارم اصلی است.</p>
+                </div>
+                <span id="overview-penalty-badge" class="status-badge" data-tone="neutral">کسر تأخیر: ۰ نمره</span>
+              </div>
+              <div id="overview-phases-strip" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3"></div>
+            </div>
+
+            <!-- ۳ کارت خلاصه: لینک‌ها، اطلاعیه‌ها، کامنت‌های استاد -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div id="overview-links-card" class="surface-sheet rounded-2xl p-5 flex flex-col justify-between gap-4"></div>
+              <div id="overview-announcements-card" class="surface-sheet rounded-2xl p-5 flex flex-col justify-between gap-4"></div>
+              <div id="overview-comments-card" class="surface-sheet rounded-2xl p-5 flex flex-col justify-between gap-4"></div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               نمای ۲: مشخصات و لینک‌های پروژه (profile)
+               =============================================================== -->
+          <section id="view-profile" data-view-panel="profile" class="space-y-6 is-hidden">
+            <div class="pb-4 hairline-b space-y-1">
+              <div class="type-kicker">اطلاعات هویتی، مخزن کد و وب‌سایت مستقرشده</div>
+              <h1 class="type-section-title text-2xl md:text-3xl m-0">مشخصات و لینک‌های پروژه</h1>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <!-- فرم مشخصات فردی -->
+              <form id="student-personal-form" class="lg:col-span-5 surface-sheet rounded-2xl p-5 space-y-4" novalidate>
+                <div class="pb-3 hairline-b">
+                  <h2 class="type-subheading text-base m-0">مشخصات دانشجو</h2>
+                  <p class="type-caption m-0">شماره دانشجویی ثابت است و سایر اطلاعات قابل ویرایش هستند.</p>
+                </div>
+
+                <div>
+                  <label for="prof-student-id" class="field-label">شماره دانشجویی</label>
+                  <input id="prof-student-id" type="text" class="field-input font-mono text-left opacity-75" dir="ltr" readonly />
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label for="prof-first-name" class="field-label">نام</label>
+                    <input id="prof-first-name" name="firstName" type="text" class="field-input" required />
+                  </div>
+                  <div>
+                    <label for="prof-last-name" class="field-label">نام خانوادگی</label>
+                    <input id="prof-last-name" name="lastName" type="text" class="field-input" required />
+                  </div>
+                </div>
+
+                <div>
+                  <label for="prof-email" class="field-label">ایمیل</label>
+                  <input id="prof-email" name="email" type="email" class="field-input font-mono text-left" dir="ltr" placeholder="student@stu.yazd.ac.ir" />
+                </div>
+
+                <div>
+                  <label for="prof-phone" class="field-label">شماره تماس</label>
+                  <input id="prof-phone" name="phone" type="tel" class="field-input font-mono text-left" dir="ltr" placeholder="0913..." />
+                </div>
+
+                <div id="personal-form-error" class="field-error is-hidden"></div>
+
+                <div class="pt-2">
+                  <button type="submit" id="save-personal-btn" class="btn-solid w-full sm:w-auto">ذخیره مشخصات فردی</button>
+                </div>
+              </form>
+
+              <!-- فرم پروژه و لینک‌های گیت‌هاب و وب‌سایت -->
+              <form id="student-project-form" class="lg:col-span-7 surface-sheet rounded-2xl p-5 space-y-4" novalidate>
+                <div class="pb-3 hairline-b">
+                  <h2 class="type-subheading text-base m-0">اطلاعات و لینک‌های پروژه</h2>
+                  <p class="type-caption m-0">لینک مخزن GitHub و وب‌سایت مستقرشده باید با <span class="font-mono" dir="ltr">http://</span> یا <span class="font-mono" dir="ltr">https://</span> شروع شوند.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label for="proj-title" class="field-label">عنوان پروژه</label>
+                    <input id="proj-title" name="title" type="text" class="field-input" placeholder="مثلاً: بازارگاه تخصصی..." />
+                  </div>
+                  <div>
+                    <label for="proj-domain" class="field-label">دامنه کسب‌وکار</label>
+                    <input id="proj-domain" name="domain" type="text" class="field-input" placeholder="مثلاً: B2B صنعتی / خدمات محلی" />
+                  </div>
+                </div>
+
+                <div>
+                  <label for="proj-summary" class="field-label">توضیح پروژه</label>
+                  <textarea id="proj-summary" name="summary" rows="3" class="field-input" placeholder="شرح مختصر مسئله، ارزش پیشنهادی و دامنه MVP..."></textarea>
+                </div>
+
+                <div>
+                  <label for="proj-github-url" class="field-label">لینک مخزن GitHub</label>
+                  <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="proj-github-url" name="githubUrl" type="url" class="field-input font-mono text-left flex-1" dir="ltr" placeholder="https://github.com/username/repo" />
+                    <a id="proj-github-test" href="#" target="_blank" rel="noopener noreferrer" class="btn-quiet shrink-0 no-underline">باز کردن لینک ↗</a>
+                  </div>
+                  <div id="proj-github-error" class="field-error is-hidden"></div>
+                </div>
+
+                <div>
+                  <label for="proj-live-url" class="field-label">لینک وب‌سایت مستقرشده</label>
+                  <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="proj-live-url" name="liveSiteUrl" type="url" class="field-input font-mono text-left flex-1" dir="ltr" placeholder="https://your-project.vercel.app" />
+                    <a id="proj-live-test" href="#" target="_blank" rel="noopener noreferrer" class="btn-quiet shrink-0 no-underline">باز کردن لینک ↗</a>
+                  </div>
+                  <div id="proj-live-error" class="field-error is-hidden"></div>
+                </div>
+
+                <div id="project-form-error" class="field-error is-hidden"></div>
+
+                <div class="pt-2">
+                  <button type="submit" id="save-project-btn" class="btn-solid w-full sm:w-auto">ذخیره اطلاعات و لینک‌های پروژه</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- تغییر اختیاری کلمه عبور -->
+            <form id="student-password-form" class="surface-sheet rounded-2xl p-5 space-y-4" novalidate>
+              <div class="pb-3 hairline-b">
+                <h2 class="type-subheading text-base m-0">تغییر کلمه عبور</h2>
+                <p class="type-caption m-0">حداقل ۶ کاراکتر، متفاوت از کلمه عبور فعلی و غیرهم‌نام با شماره دانشجویی.</p>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label for="pwd-current" class="field-label">کلمه عبور فعلی</label>
+                  <input id="pwd-current" type="password" class="field-input font-mono text-left" dir="ltr" autocomplete="current-password" required />
+                </div>
+                <div>
+                  <label for="pwd-new" class="field-label">کلمه عبور جدید</label>
+                  <input id="pwd-new" type="password" class="field-input font-mono text-left" dir="ltr" autocomplete="new-password" required />
+                </div>
+                <div>
+                  <label for="pwd-confirm" class="field-label">تکرار کلمه عبور جدید</label>
+                  <input id="pwd-confirm" type="password" class="field-input font-mono text-left" dir="ltr" autocomplete="new-password" required />
+                </div>
+              </div>
+
+              <div id="password-form-error" class="field-error is-hidden"></div>
+
+              <div>
+                <button type="submit" id="save-password-btn" class="btn-quiet">تغییر کلمه عبور</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- ===============================================================
+               نمای ۳: خودارزیابی روبریک (self-eval)
+               =============================================================== -->
+          <section id="view-self-eval" data-view-panel="self-eval" class="space-y-6 is-hidden">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 hairline-b">
+              <div class="space-y-1">
+                <div class="type-kicker">ارزیابی فردی بر اساس ماتریس مصوب درس</div>
+                <h1 class="type-section-title text-2xl md:text-3xl m-0">خودارزیابی روبریک</h1>
+              </div>
+              <div id="self-eval-status-meta" class="flex flex-wrap items-center gap-2"></div>
+            </div>
+
+            <!-- نوار تخمین نمره زنده -->
+            <div id="self-eval-score-bar" class="surface-sheet rounded-2xl p-5 space-y-3"></div>
+
+            <!-- لیست معیارهای روبریک گروه‌بندی‌شده -->
+            <div id="self-eval-groups" class="space-y-6"></div>
+
+            <!-- دکمه‌های ذخیره پیش‌نویس و ثبت نهایی -->
+            <div class="surface-sheet rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 sticky bottom-4 z-20 shadow-lg">
+              <div class="text-xs" style="color:var(--ink-2)">
+                می‌توانید ابتدا پیش‌نویس را ذخیره کرده و پس از تکمیل مستندات ثبت نهایی کنید.
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="self-eval-draft-btn" class="btn-quiet">ذخیره پیش‌نویس</button>
+                <button type="button" id="self-eval-submit-btn" class="btn-solid">ثبت نهایی خودارزیابی</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               نمای ۴: نمره نهایی و کارنامه (grade)
+               =============================================================== -->
+          <section id="view-grade" data-view-panel="grade" class="space-y-6 is-hidden">
+            <div class="pb-4 hairline-b space-y-1">
+              <div class="type-kicker">نتیجه ارزیابی استاد و مقایسه با خودارزیابی</div>
+              <h1 class="type-section-title text-2xl md:text-3xl m-0">نمره نهایی و کارنامه</h1>
+            </div>
+
+            <div id="grade-summary-container" class="space-y-4"></div>
+            <div id="grade-table-container"></div>
+          </section>
+
+          <!-- ===============================================================
+               نمای ۵: تاریخچه فعالیت‌ها و کامنت‌ها (activity)
+               =============================================================== -->
+          <section id="view-activity" data-view-panel="activity" class="space-y-6 is-hidden">
+            <div class="pb-4 hairline-b space-y-1">
+              <div class="type-kicker">بازخوردهای مرحله‌ای و گزارش رخدادها</div>
+              <h1 class="type-section-title text-2xl md:text-3xl m-0">تاریخچه فعالیت‌ها و کامنت‌ها</h1>
+            </div>
+
+            <!-- بخش کامنت‌های استاد و دستیار تدریس -->
+            <div class="surface-sheet rounded-2xl p-5 space-y-4">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 hairline-b">
+                <div>
+                  <h2 class="type-subheading text-base m-0">کامنت‌ها و بازخوردهای استاد و دستیار</h2>
+                  <p class="type-caption m-0">فیلتر بازخوردها بر اساس فاز پروژه</p>
+                </div>
+                <div id="comments-phase-filter" class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" data-comment-phase="all" class="sim-mode-btn is-active">همه</button>
+                  <button type="button" data-comment-phase="0" class="sim-mode-btn">عمومی</button>
+                  <button type="button" data-comment-phase="1" class="sim-mode-btn">فاز ۱</button>
+                  <button type="button" data-comment-phase="2" class="sim-mode-btn">فاز ۲</button>
+                  <button type="button" data-comment-phase="3" class="sim-mode-btn">فاز ۳</button>
+                  <button type="button" data-comment-phase="4" class="sim-mode-btn">فاز ۴</button>
+                </div>
+              </div>
+              <div id="student-comments-list" class="space-y-3"></div>
+            </div>
+
+            <!-- خط زمانی تاریخچه فعالیت‌ها -->
+            <div class="surface-sheet rounded-2xl p-5 space-y-4">
+              <div class="pb-3 hairline-b">
+                <h2 class="type-subheading text-base m-0">تاریخچه فعالیت‌ها</h2>
+                <p class="type-caption m-0">ثبت خودکار به‌روزرسانی لینک‌ها، خودارزیابی، وضعیت فازها، زمان ارائه و انتشار نمره</p>
+              </div>
+              <div id="student-activity-timeline"></div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               نمای ۶: تقویم و زمان ارائه‌ها (calendar)
+               =============================================================== -->
+          <section id="view-calendar" data-view-panel="calendar" class="space-y-6 is-hidden">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 hairline-b">
+              <div class="space-y-1">
+                <div class="type-kicker">برنامه ارائه‌های کلاسی و مهلت فریز ۴ ساعته کد</div>
+                <h1 class="type-section-title text-2xl md:text-3xl m-0">تقویم و زمان ارائه‌ها</h1>
+              </div>
+              <a id="booking-url-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn-solid text-xs no-underline is-hidden">
+                رزرو نوبت ارائه در Google Calendar ↗
+              </a>
+            </div>
+
+            <!-- نوبت‌های ارائه من -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="type-subheading text-base m-0">نوبت‌های ارائه من</h2>
+                <span class="type-caption">فریز کد دقیقاً ۴ ساعت پیش از شروع هر نوبت ارائه اعمال می‌شود.</span>
+              </div>
+              <div id="my-presentations-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- ویجت تقویم ماهانه جلالی + لیست زمان‌بندی کل ارائه‌ها -->
+            <div class="space-y-3">
+              <h2 class="type-subheading text-base m-0">تقویم جلالی زمان‌بندی ارائه‌های کلاس</h2>
+              <div id="student-calendar-widget"></div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               نمای ۷: اطلاعیه‌های مهم (announcements)
+               =============================================================== -->
+          <section id="view-announcements" data-view-panel="announcements" class="space-y-6 is-hidden">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 hairline-b">
+              <div class="space-y-1">
+                <div class="type-kicker">اعلان‌ها، ددلاین‌ها و پیام‌های مدرس</div>
+                <h1 class="type-section-title text-2xl md:text-3xl m-0">اطلاعیه‌های مهم</h1>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="announcements-unread-pill" class="status-badge" data-tone="neutral">۰ خوانده‌نشده</span>
+                <button type="button" id="mark-all-read-btn" class="btn-quiet text-xs is-hidden">علامت‌گذاری همه به‌عنوان خوانده‌شده</button>
+              </div>
+            </div>
+
+            <div id="announcements-phase-filter" class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-ann-phase="all" class="sim-mode-btn is-active">همه</button>
+              <button type="button" data-ann-phase="0" class="sim-mode-btn">عمومی</button>
+              <button type="button" data-ann-phase="1" class="sim-mode-btn">فاز ۱</button>
+              <button type="button" data-ann-phase="2" class="sim-mode-btn">فاز ۲</button>
+              <button type="button" data-ann-phase="3" class="sim-mode-btn">فاز ۳</button>
+              <button type="button" data-ann-phase="4" class="sim-mode-btn">فاز ۴</button>
+            </div>
+
+            <div id="student-announcements-list" class="space-y-3"></div>
+          </section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/audio-engine.js"></script>
+  <script src="js/portal-common.js"></script>
+  <script src="js/student.js"></script>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ورود به پرتال | درس تجارت الکترونیکی دانشگاه یزد</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/misc/Farsi-Digits/Vazirmatn-FD-font-face.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn FD', 'Vazirmatn', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Cascadia Code', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/portal.css" />
+</head>
+<body class="font-sans antialiased overflow-x-hidden">
+  <div class="login-shell">
+    <header class="top-masthead">
+      <div class="max-w-7xl mx-auto px-4 md:px-8 h-14 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <a href="index.html" class="btn-quiet py-1.5 px-3 text-xs no-underline">
+            <span>→ بازگشت به صورت پروژه</span>
+          </a>
+          <span class="hidden sm:inline text-xs font-bold">پرتال درس تجارت الکترونیکی — دانشگاه یزد</span>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="theme-swatch-bar" role="group" aria-label="انتخاب پالت رنگ">
+            <button type="button" data-set-theme="paper" class="theme-swatch-btn is-active" style="background:#f5f3ee" title="پالت کاغذ روشن"></button>
+            <button type="button" data-set-theme="carbon" class="theme-swatch-btn" style="background:#181816" title="پالت تاریک"></button>
+            <button type="button" data-set-theme="sepia" class="theme-swatch-btn" style="background:#e6d8be" title="پالت سپیا"></button>
+            <button type="button" data-set-theme="contrast" class="theme-swatch-btn" style="background:#000000;border-color:#facc15" title="کنتراست بالا"></button>
+          </div>
+
+          <button type="button" id="audio-toggle-btn" data-audio-toggle class="btn-quiet p-1.5" title="صدای رابط کاربری" aria-label="صدای رابط کاربری" aria-pressed="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5 6 9H2v6h4l5 4V5Z"/>
+              <path data-sound-wave class="is-hidden" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
+              <path data-sound-mute d="m22 9-6 6M16 9l6 6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="login-main">
+      <div class="login-card space-y-6">
+        <div class="space-y-1.5 pb-4 hairline-b">
+          <div class="type-kicker">دانشگاه یزد · دانشکده مهندسی کامپیوتر</div>
+          <h1 id="auth-page-title" class="type-section-title text-xl md:text-2xl m-0">ورود به پنل کاربری</h1>
+          <p id="auth-page-subtitle" class="type-caption m-0">دسترسی یکپارچه دانشجویان، استاد درس و دستیار تدریس</p>
+        </div>
+
+        <!-- نمای ۱: ورود یکپارچه (بدون انتخابگر نقش و بدون ثبت‌نام) -->
+        <form id="login-form" class="space-y-4" novalidate>
+          <div>
+            <label for="login-username" class="field-label">نام کاربری (شماره دانشجویی یا شناسه استاد)</label>
+            <input
+              id="login-username"
+              name="username"
+              type="text"
+              autocomplete="username"
+              dir="ltr"
+              placeholder="مثلاً 40134613 یا a.mostafavi"
+              class="field-input text-left font-mono"
+              required
+            />
+          </div>
+
+          <div>
+            <label for="login-password" class="field-label">کلمه عبور</label>
+            <div class="relative">
+              <input
+                id="login-password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                dir="ltr"
+                placeholder="••••••••"
+                class="field-input text-left font-mono pl-16"
+                required
+              />
+              <button
+                type="button"
+                id="toggle-login-password"
+                class="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] font-medium px-2 py-0.5 rounded hover:bg-[var(--bg-hover)]"
+                style="color:var(--ink-3)"
+              >نمایش</button>
+            </div>
+          </div>
+
+          <div id="login-error" class="portal-alert is-hidden" data-tone="danger" role="alert"></div>
+
+          <button type="submit" id="login-submit-btn" class="btn-solid w-full py-2.5 text-sm">
+            ورود به سامانه
+          </button>
+
+          <div class="surface-well rounded-lg p-3 space-y-1.5 text-xs" style="color:var(--ink-2)">
+            <p class="m-0">
+              <strong style="color:var(--ink-1)">راهنمای اولین ورود:</strong> برای دانشجویان، در ورود نخست هم نام کاربری و هم کلمه عبور برابر با <strong>شماره دانشجویی</strong> است و بلافاصله تغییر رمز الزامی خواهد بود.
+            </p>
+            <p class="m-0 type-caption">
+              ثبت‌نام آزاد در این سامانه وجود ندارد؛ ایجاد حساب‌های کاربری صرفاً توسط استاد درس انجام می‌شود.
+            </p>
+          </div>
+        </form>
+
+        <!-- نمای ۲: تغییر اجباری کلمه عبور در اولین ورود -->
+        <form id="force-password-view" class="space-y-4 is-hidden" novalidate>
+          <div class="portal-alert" data-tone="warn">
+            <div class="font-bold">تغییر کلمه عبور الزامی است</div>
+            <div id="fp-user-label" class="mt-0.5 text-xs"></div>
+            <div class="mt-1 text-xs">برای ادامه و ورود به پنل کاربری، کلمه عبور اولیه خود را تغییر دهید.</div>
+          </div>
+
+          <div>
+            <label for="cp-current" class="field-label">کلمه عبور فعلی</label>
+            <input
+              id="cp-current"
+              name="currentPassword"
+              type="password"
+              autocomplete="current-password"
+              dir="ltr"
+              placeholder="کلمه عبور فعلی"
+              class="field-input text-left font-mono"
+              required
+            />
+          </div>
+
+          <div>
+            <label for="cp-new" class="field-label">کلمه عبور جدید (حداقل ۶ کاراکتر)</label>
+            <input
+              id="cp-new"
+              name="newPassword"
+              type="password"
+              autocomplete="new-password"
+              dir="ltr"
+              placeholder="حداقل ۶ کاراکتر"
+              class="field-input text-left font-mono"
+              required
+            />
+            <div class="field-hint">نباید با کلمه عبور فعلی یا شماره دانشجویی یکسان باشد.</div>
+          </div>
+
+          <div>
+            <label for="cp-confirm" class="field-label">تکرار کلمه عبور جدید</label>
+            <input
+              id="cp-confirm"
+              name="confirmPassword"
+              type="password"
+              autocomplete="new-password"
+              dir="ltr"
+              placeholder="تکرار کلمه عبور جدید"
+              class="field-input text-left font-mono"
+              required
+            />
+          </div>
+
+          <div id="cp-error" class="portal-alert is-hidden" data-tone="danger" role="alert"></div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <button type="submit" id="cp-submit-btn" class="btn-solid flex-1 py-2.5 text-sm">
+              ثبت رمز جدید و ورود به پنل
+            </button>
+            <button type="button" id="cp-logout-btn" class="btn-quiet py-2.5 px-3 text-xs">
+              خروج
+            </button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <div id="portal-toast-container" class="fixed bottom-5 left-5 z-[80] flex flex-col gap-2 max-w-xs pointer-events-none"></div>
+
+  <script src="js/audio-engine.js"></script>
+  <script src="js/portal-common.js"></script>
+  <script src="js/login.js"></script>
+</body>
+</html>

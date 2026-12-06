@@ -34,6 +34,8 @@
       </div>
 
       <div class="flex items-center gap-3">
+        <a href="login.html" data-auth-cta class="btn-ghost-accent py-1.5 px-3 text-xs no-underline">ورود به پنل کاربری</a>
+
         <div class="theme-swatch-bar" role="group" aria-label="پالت نمایش">
           <button type="button" data-set-theme="paper" class="theme-swatch-btn is-active" style="background:#f5f3ee" title="پالت کاغذ روشن"></button>
           <button type="button" data-set-theme="carbon" class="theme-swatch-btn" style="background:#181816" title="پالت تاریک"></button>
@@ -466,5 +468,25 @@
   <script src="js/three-scenes.js"></script>
   <script src="js/workshops.js"></script>
   <script src="js/app.js"></script>
+  <script>
+    (function () {
+      if (!/^https?:$/i.test(window.location.protocol)) return;
+      fetch('/api/auth/me', { credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          var user = data && data.user;
+          if (!user) return;
+          var target = user.mustChangePassword
+            ? 'login.html?forcePassword=1'
+            : (user.role === 'instructor' ? 'instructor.html' : 'student.html');
+          var roleLabel = user.role === 'instructor' ? 'پنل استاد' : 'پنل دانشجو';
+          document.querySelectorAll('[data-auth-cta]').forEach(function (el) {
+            el.setAttribute('href', target);
+            el.textContent = roleLabel;
+          });
+        })
+        .catch(function () {});
+    })();
+  </script>
 </body>
 </html>
