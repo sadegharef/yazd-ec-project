@@ -98,9 +98,13 @@
   border-radius: 9999px;
   background: var(--danger);
   color: #ffffff;
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.portal-app-shell .nav-chapter-num {
+  font-size: 0.7rem;
 }
 
 [data-theme="contrast"] .portal-nav-count {
@@ -631,7 +635,7 @@
   background: var(--bg-subtle);
   color: var(--ink-1);
   font-family: inherit;
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   line-height: 1.35;
   cursor: pointer;
   display: flex;
@@ -676,7 +680,7 @@
     padding: 0.25rem;
   }
   .jalali-cal-pill {
-    font-size: 0.62rem;
+    font-size: 0.7rem;
     padding: 0.16rem 0.24rem;
   }
 }
@@ -730,4 +734,17 @@
   border: 1px solid var(--line);
   border-radius: 0.85rem;
   background: var(--bg-surface);
+}
+
+/* وضعیت تایم خالی و رزروشده توسط دیگران در تقویم */
+.jalali-cal-pill.is-available {
+  border-style: dashed;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.jalali-cal-pill.is-booked-other {
+  background: var(--bg-muted);
+  border-color: var(--line);
+  opacity: 0.78;
 }

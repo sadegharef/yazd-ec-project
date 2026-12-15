@@ -86,7 +86,7 @@
                   <span class="nav-chapter-num">۰۲</span>
                   <span>دانشجویان و ارزیابی</span>
                 </span>
-                <span id="nav-students-count" class="status-badge status-badge--neutral text-[10px]">۰</span>
+                <span id="nav-students-count" class="status-badge status-badge--neutral text-[11px]">۰</span>
               </button>
             </li>
             <li>
@@ -103,7 +103,7 @@
                   <span class="nav-chapter-num">۰۴</span>
                   <span>اطلاعیه‌های مهم فازها</span>
                 </span>
-                <span id="nav-announcements-count" class="status-badge status-badge--neutral text-[10px]">۰</span>
+                <span id="nav-announcements-count" class="status-badge status-badge--neutral text-[11px]">۰</span>
               </button>
             </li>
             <li>
@@ -387,6 +387,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" id="cal-new-event-btn" class="btn-solid text-xs">+ ثبت نوبت ارائه</button>
+              <button type="button" id="cal-batch-slots-btn" class="btn-ghost-accent text-xs">+ ایجاد تایم‌های خالی گروهی</button>
               <button type="button" id="cal-sync-btn" class="btn-ghost-accent text-xs">همگام‌سازی با Google Calendar</button>
               <button type="button" id="cal-upload-ics-btn" class="btn-quiet text-xs">آپلود فایل .ics</button>
               <button type="button" id="cal-config-btn" class="btn-quiet text-xs">تنظیمات اتصال Google Calendar</button>
@@ -707,6 +708,77 @@
             <button type="button" data-close-modal="calendar-event-modal" class="btn-quiet text-xs">انصراف</button>
             <button type="submit" class="btn-solid text-xs">ذخیره نوبت</button>
           </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       مودال ایجاد تایم‌های خالی گروهی برای رزرو دانشجویان (Batch Open Slots)
+       ====================================================================== -->
+  <div id="batch-slots-modal" class="modal-backdrop is-hidden" aria-hidden="true">
+    <div class="modal-card space-y-4" role="dialog" aria-modal="true" aria-label="ایجاد تایم‌های خالی گروهی">
+      <div class="flex items-center justify-between gap-2 pb-3 hairline-b">
+        <h3 class="type-subheading text-base m-0">ایجاد تایم‌های خالی ارائه (قابل رزرو توسط دانشجویان)</h3>
+        <button type="button" data-close-modal="batch-slots-modal" class="btn-quiet py-1 px-2 text-xs">✕</button>
+      </div>
+      <form id="batch-slots-form" class="space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="batch-slot-phase" class="field-label">فاز ارائه</label>
+            <select id="batch-slot-phase" class="field-input">
+              <option value="1">فاز ۱</option>
+              <option value="2">فاز ۲</option>
+              <option value="3">فاز ۳</option>
+              <option value="4">فاز ۴</option>
+            </select>
+          </div>
+          <div>
+            <label for="batch-slot-duration" class="field-label">مدت هر نوبت (دقیقه)</label>
+            <select id="batch-slot-duration" class="field-input">
+              <option value="15">۱۵ دقیقه</option>
+              <option value="20" selected>۲۰ دقیقه</option>
+              <option value="30">۳۰ دقیقه</option>
+              <option value="45">۴۵ دقیقه</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="batch-slot-date" class="field-label">تاریخ برگزاری</label>
+          <input id="batch-slot-date" type="date" dir="ltr" class="field-input text-left font-mono" required />
+          <div id="batch-slot-date-jalali" class="field-hint"></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="batch-slot-start" class="field-label">از ساعت</label>
+            <input id="batch-slot-start" type="time" dir="ltr" value="14:00" class="field-input text-left font-mono" required />
+          </div>
+          <div>
+            <label for="batch-slot-end" class="field-label">تا ساعت</label>
+            <input id="batch-slot-end" type="time" dir="ltr" value="16:00" class="field-input text-left font-mono" required />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="batch-slot-mode" class="field-label">نحوه برگزاری</label>
+            <select id="batch-slot-mode" class="field-input">
+              <option value="online_meet">Google Meet</option>
+              <option value="in_person">حضوری (دانشگاه)</option>
+              <option value="online_alocome">الوکام (Alocome)</option>
+            </select>
+          </div>
+          <div>
+            <label for="batch-slot-location" class="field-label">مکان یا توضیح کوتاه</label>
+            <input id="batch-slot-location" type="text" class="field-input" placeholder="مثلاً آزمایشگاه معماری سازمانی" />
+          </div>
+        </div>
+        <div>
+          <label for="batch-slot-url" class="field-label">لینک جلسه آنلاین (اختیاری)</label>
+          <input id="batch-slot-url" type="url" dir="ltr" class="field-input text-left font-mono" placeholder="https://meet.google.com/..." />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="batch-slots-modal" class="btn-quiet text-xs">انصراف</button>
+          <button type="submit" class="btn-solid text-xs">ایجاد تایم‌های خالی</button>
         </div>
       </form>
     </div>

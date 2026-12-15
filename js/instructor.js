@@ -1719,9 +1719,11 @@
       `;
     }
 
-    // صف رویدادهای تخصیص‌نیافته
+    // صف رویدادهای تخصیص‌نیافته (فقط رویدادهای همگام‌سازی‌شده از گوگل، نه تایم‌های خالی دستی)
     const unmatchedSection = document.getElementById('calendar-unmatched-section');
-    const unmatched = state.calendarEvents.filter((e) => !e.matchedUserId);
+    const unmatched = state.calendarEvents.filter(
+      (e) => !e.matchedUserId && e.source !== 'manual' && !e.isAvailableSlot
+    );
     if (unmatchedSection) {
       if (unmatched.length === 0) {
         unmatchedSection.classList.add('is-hidden');
@@ -2188,6 +2190,52 @@
 
     // تقویم و گوگل کلندر
     document.getElementById('cal-new-event-btn')?.addEventListener('click', () => openCalendarEventModal(null));
+
+    document.getElementById('cal-batch-slots-btn')?.addEventListener('click', () => {
+      const dateEl = document.getElementById('batch-slot-date');
+      const jalaliEl = document.getElementById('batch-slot-date-jalali');
+      if (dateEl && !dateEl.value) {
+        const d = new Date(Date.now() + 86400000);
+        dateEl.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+      if (jalaliEl && dateEl?.value) {
+        jalaliEl.textContent = `معادل شمسی: ${formatJalaliDate(`${dateEl.value}T12:00:00Z`)}`;
+      }
+      openModal('batch-slots-modal');
+    });
+
+    document.getElementById('batch-slot-date')?.addEventListener('input', (e) => {
+      const jalaliEl = document.getElementById('batch-slot-date-jalali');
+      if (jalaliEl) {
+        jalaliEl.textContent = e.target.value
+          ? `معادل شمسی: ${formatJalaliDate(`${e.target.value}T12:00:00Z`)}`
+          : '';
+      }
+    });
+
+    document.getElementById('batch-slots-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await api('/api/instructor/calendar/slots/batch', {
+          method: 'POST',
+          body: {
+            phase: Number(document.getElementById('batch-slot-phase').value || 1),
+            durationMinutes: Number(document.getElementById('batch-slot-duration').value || 20),
+            date: document.getElementById('batch-slot-date').value,
+            startTime: document.getElementById('batch-slot-start').value,
+            endTime: document.getElementById('batch-slot-end').value,
+            mode: document.getElementById('batch-slot-mode').value,
+            location: document.getElementById('batch-slot-location').value.trim(),
+            meetingUrl: document.getElementById('batch-slot-url').value.trim()
+          }
+        });
+        toast(`${toFaDigits(res.createdCount || 0)} تایم خالی ارائه ایجاد شد.`, 'success');
+        closeModal('batch-slots-modal');
+        await loadDashboard({ preserveRubricDraft: true });
+      } catch (err) {
+        toast(err.message, 'danger');
+      }
+    });
     document.getElementById('cal-config-btn')?.addEventListener('click', openCalendarConfigModal);
     document.getElementById('cal-evt-start')?.addEventListener('input', updateEventFreezePreview);
 

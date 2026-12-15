@@ -621,7 +621,7 @@
     return ev.matchedUserId === currentUserId || ev.userId === currentUserId || ev.studentUserId === currentUserId;
   }
 
-  function openBuiltInEventModal(ev, { showStudentName = true, currentUserId = null } = {}) {
+  function openBuiltInEventModal(ev, { showStudentName = true, currentUserId = null, onBookSlot = null } = {}) {
     const existing = document.getElementById('portal-calendar-event-modal');
     if (existing) existing.remove();
 
@@ -630,10 +630,17 @@
     const phase = Number(ev.phase || 1);
     const phaseInfo = PHASE_META[phase] || PHASE_META[1];
     const modeInfo = MODE_META[ev.mode] || MODE_META.online_meet;
-    const freezeText = computeCodeFreeze(startIso);
-    const studentName = getEventStudentName(ev);
-    const meetingHref = safeHref(ev.meetingUrl || ev.url || '');
     const mine = isEventMine(ev, currentUserId);
+    const isAvailable = Boolean(ev.isAvailable || (!ev.matchedUserId && ev.isAvailableSlot));
+    const isPrivateOther = !showStudentName && !mine && !isAvailable;
+    const freezeText = !isPrivateOther ? computeCodeFreeze(startIso) : '';
+    const studentName = showStudentName ? getEventStudentName(ev) : '';
+    const meetingHref = !isPrivateOther ? safeHref(ev.meetingUrl || ev.url || '') : '';
+    const titleText = isPrivateOther
+      ? 'زمان رزروشده'
+      : isAvailable
+        ? (ev.title || `تایم خالی ارائه — ${phaseInfo.shortLabel}`)
+        : (ev.title || 'جلسه ارائه پروژه');
 
     const backdrop = document.createElement('div');
     backdrop.id = 'portal-calendar-event-modal';
@@ -646,8 +653,10 @@
               <span class="phase-pill" data-phase="${esc(phase)}">${esc(phaseInfo.shortLabel)}</span>
               <span class="status-badge" data-tone="${esc(modeInfo.tone)}">${esc(modeInfo.label)}</span>
               ${mine ? '<span class="status-badge" data-tone="accent">نوبت شما</span>' : ''}
+              ${isAvailable ? '<span class="status-badge" data-tone="accent">تایم خالی (قابل رزرو)</span>' : ''}
+              ${isPrivateOther ? '<span class="status-badge" data-tone="neutral">رزروشده توسط دانشجو</span>' : ''}
             </div>
-            <h3 class="type-subheading text-base m-0 pt-1">${esc(ev.title || 'جلسه ارائه پروژه')}</h3>
+            <h3 class="type-subheading text-base m-0 pt-1">${esc(titleText)}</h3>
           </div>
           <button type="button" data-close-cal-modal class="btn-quiet py-1 px-2 text-xs">✕</button>
         </div>
@@ -669,7 +678,7 @@
               <div class="mt-0.5">${esc(freezeText)}</div>
             </div>
           ` : ''}
-          ${ev.location ? `
+          ${!isPrivateOther && ev.location ? `
             <div class="surface-well rounded-lg p-3 sm:col-span-2">
               <dt class="type-kicker">مکان / توضیحات دسترسی</dt>
               <dd class="font-medium m-0 mt-0.5">${esc(ev.location)}</dd>
@@ -680,10 +689,20 @@
               <a href="${esc(meetingHref)}" target="_blank" rel="noopener noreferrer" class="btn-solid w-full no-underline">ورود به لینک جلسه آنلاین ↗</a>
             </div>
           ` : ''}
-          ${ev.note || ev.description ? `
+          ${!isPrivateOther && (ev.note || ev.description) ? `
             <div class="surface-well rounded-lg p-3 sm:col-span-2">
               <dt class="type-kicker">توضیحات</dt>
               <dd class="m-0 mt-0.5 whitespace-pre-line">${esc(ev.note || ev.description)}</dd>
+            </div>
+          ` : ''}
+          ${isPrivateOther ? `
+            <div class="portal-alert sm:col-span-2" data-tone="neutral">
+              این بازه زمانی قبلاً توسط یکی از دانشجویان رزرو شده است.
+            </div>
+          ` : ''}
+          ${isAvailable && typeof onBookSlot === 'function' ? `
+            <div class="sm:col-span-2 pt-1">
+              <button type="button" data-book-cal-slot class="btn-solid w-full text-xs">رزرو این نوبت ارائه</button>
             </div>
           ` : ''}
         </dl>
@@ -703,6 +722,9 @@
       if (e.target === backdrop) close();
     });
     backdrop.querySelector('[data-close-cal-modal]')?.addEventListener('click', close);
+    backdrop.querySelector('[data-book-cal-slot]')?.addEventListener('click', () => {
+      if (typeof onBookSlot === 'function') onBookSlot(ev, close);
+    });
     document.addEventListener('keydown', onKey);
     document.body.appendChild(backdrop);
   }
@@ -716,6 +738,7 @@
     const showStudentName = opts.showStudentName !== false;
     const currentUserId = opts.currentUserId || null;
     const onEventClick = typeof opts.onEventClick === 'function' ? opts.onEventClick : null;
+    const onBookSlot = typeof opts.onBookSlot === 'function' ? opts.onBookSlot : null;
 
     const today = getTodayJalali();
     let curYear = today.jy;
@@ -749,7 +772,7 @@
       if (onEventClick) {
         onEventClick(ev);
       } else {
-        openBuiltInEventModal(ev, { showStudentName, currentUserId });
+        openBuiltInEventModal(ev, { showStudentName, currentUserId, onBookSlot });
       }
     }
 
@@ -831,9 +854,18 @@
                         const modeInfo = MODE_META[ev.mode] || MODE_META.online_meet;
                         const sName = getEventStudentName(ev);
                         const mine = isEventMine(ev, currentUserId);
-                        const titleText = showStudentName && sName ? sName : (ev.title || 'ارائه');
+                        const isAvail = Boolean(ev.isAvailable || (!ev.matchedUserId && ev.isAvailableSlot));
+                        const isOtherBooked = !showStudentName && !mine && !isAvail;
+                        const pillCls = mine ? 'is-mine' : isAvail ? 'is-available' : isOtherBooked ? 'is-booked-other' : '';
+                        const titleText = mine
+                          ? 'نوبت شما'
+                          : isAvail
+                            ? 'تایم خالی'
+                            : isOtherBooked
+                              ? 'رزروشده'
+                              : (showStudentName && sName ? sName : (ev.title || 'ارائه'));
                         return `
-                          <button type="button" data-cal-event-id="${esc(eid)}" class="jalali-cal-pill ${mine ? 'is-mine' : ''}" data-phase="${esc(phase)}">
+                          <button type="button" data-cal-event-id="${esc(eid)}" class="jalali-cal-pill ${pillCls}" data-phase="${esc(phase)}">
                             <span class="font-bold truncate">${esc(titleText)}</span>
                             <span class="flex items-center justify-between gap-1 text-[10px]" style="color:var(--ink-2)">
                               <span>${esc(formatTime(getEventStart(ev)))}</span>
@@ -859,7 +891,14 @@
                 const modeInfo = MODE_META[ev.mode] || MODE_META.online_meet;
                 const sName = getEventStudentName(ev);
                 const mine = isEventMine(ev, currentUserId);
-                const freeze = computeCodeFreeze(startIso);
+                const isAvail = Boolean(ev.isAvailable || (!ev.matchedUserId && ev.isAvailableSlot));
+                const isOtherBooked = !showStudentName && !mine && !isAvail;
+                const freeze = !isOtherBooked ? computeCodeFreeze(startIso) : '';
+                const rowTitle = isOtherBooked
+                  ? 'زمان رزروشده توسط یکی از دانشجویان'
+                  : isAvail
+                    ? (ev.title || `تایم خالی ارائه — ${phaseInfo.shortLabel}`)
+                    : `${showStudentName && sName ? `${sName} — ` : ''}${ev.title || 'جلسه ارائه پروژه'}`;
                 return `
                   <button type="button" data-cal-event-id="${esc(eid)}" class="w-full text-right surface-well hover:border-[var(--accent)] rounded-xl p-3.5 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer ${mine ? 'ring-1 ring-[var(--accent)]' : ''}">
                     <div class="space-y-1">
@@ -867,10 +906,10 @@
                         <span class="phase-pill" data-phase="${esc(phase)}">${esc(phaseInfo.shortLabel)}</span>
                         <span class="status-badge" data-tone="${esc(modeInfo.tone)}">${esc(modeInfo.label)}</span>
                         ${mine ? '<span class="status-badge" data-tone="accent">نوبت شما</span>' : ''}
+                        ${isAvail ? '<span class="status-badge" data-tone="accent">تایم خالی (قابل رزرو)</span>' : ''}
+                        ${isOtherBooked ? '<span class="status-badge" data-tone="neutral">رزروشده</span>' : ''}
                       </div>
-                      <div class="text-sm font-bold">
-                        ${showStudentName && sName ? `${esc(sName)} — ` : ''}${esc(ev.title || 'جلسه ارائه پروژه')}
-                      </div>
+                      <div class="text-sm font-bold">${esc(rowTitle)}</div>
                       ${freeze ? `<div class="text-[11px]" style="color:var(--warm)">فریز کد: ${esc(freeze)}</div>` : ''}
                     </div>
                     <div class="text-xs font-medium shrink-0" style="color:var(--ink-2)">

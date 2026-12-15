@@ -722,7 +722,70 @@ describe('Yazd EC Portal Backend API & Security', () => {
 
     const calRes = await stu.get('/api/calendar/events');
     assert.equal(calRes.status, 200);
-    assert.equal(calRes.json.events.every((e) => Boolean(e.matchedUserId)), true);
+    assert.equal(calRes.json.events.every((e) => e.isMine || e.isAvailable || e.isBooked), true);
+
+    // Student booking + privacy redaction for other students
+    const inst2 = new ApiClient(baseUrl);
+    await inst2.post('/api/auth/login', {
+      username: 'a.mostafavi',
+      password: 'Mostafavi@2026'
+    });
+    const batchRes = await inst2.post('/api/instructor/calendar/slots/batch', {
+      phase: 1,
+      date: '2027-01-15',
+      startTime: '14:00',
+      endTime: '15:00',
+      durationMinutes: 30,
+      mode: 'online_meet',
+      location: 'اتاق مجازی',
+      meetingUrl: 'https://meet.google.com/open-slot-room'
+    });
+    assert.equal(batchRes.status, 201);
+    assert.equal(batchRes.json.createdCount, 2);
+
+    const openSlot = batchRes.json.createdEvents[0];
+    const dashBeforeBook = await stu.get('/api/student/dashboard');
+    assert.equal(dashBeforeBook.json.availableSlots.some((s) => s.id === openSlot.id), true);
+
+    const bookRes = await stu.post(`/api/student/calendar/book/${openSlot.id}`, {});
+    assert.equal(bookRes.status, 200);
+    assert.equal(bookRes.json.event.isMine, true);
+
+    // Same student cannot book a second slot for the same phase
+    const secondSlot = batchRes.json.createdEvents[1];
+    const dupPhaseBook = await stu.post(`/api/student/calendar/book/${secondSlot.id}`, {});
+    assert.equal(dupPhaseBook.status, 409);
+    assert.equal(dupPhaseBook.json.error, 'PHASE_ALREADY_BOOKED');
+
+    // Second student logs in and checks privacy: cannot see who booked openSlot
+    const stu2 = new ApiClient(baseUrl);
+    await stu2.post('/api/auth/login', { username: '40219383', password: '40219383' });
+    await stu2.post('/api/auth/change-password', {
+      currentPassword: '40219383',
+      newPassword: 'Ostad@2026'
+    });
+    const stu2Dash = await stu2.get('/api/student/dashboard');
+    assert.equal(stu2Dash.status, 200);
+    const redactedBooked = stu2Dash.json.allEvents.find((e) => e.id === openSlot.id);
+    assert.ok(redactedBooked);
+    assert.equal(redactedBooked.isMine, false);
+    assert.equal(redactedBooked.isBooked, true);
+    assert.equal(redactedBooked.studentName, null);
+    assert.equal(redactedBooked.studentId, null);
+    assert.equal(redactedBooked.matchedUserId, null);
+    assert.equal(redactedBooked.meetingUrl, '');
+    assert.equal(redactedBooked.title, 'زمان رزروشده');
+
+    // Second student cannot book an already-booked slot
+    const stealBook = await stu2.post(`/api/student/calendar/book/${openSlot.id}`, {});
+    assert.equal(stealBook.status, 409);
+    assert.equal(stealBook.json.error, 'SLOT_ALREADY_BOOKED');
+
+    // First student cancels own booking (before 4h freeze) -> slot becomes available again
+    const cancelRes = await stu.post(`/api/student/calendar/cancel/${openSlot.id}`, {});
+    assert.equal(cancelRes.status, 200);
+    const dashAfterCancel = await stu.get('/api/student/dashboard');
+    assert.equal(dashAfterCancel.json.availableSlots.some((s) => s.id === openSlot.id), true);
   });
 
   test('Static server security: public pages & assets return 200, sensitive paths return 403', async () => {

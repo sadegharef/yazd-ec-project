@@ -34,6 +34,8 @@
     activities: [],
     myEvents: [],
     allEvents: [],
+    availableSlots: [],
+    slotPhaseFilter: 'all',
     calendarConfig: { appointmentBookingUrl: '', lastSyncAt: null },
     activeView: 'overview',
     commentPhaseFilter: 'all',
@@ -1093,6 +1095,31 @@
   /* ========================================================================
      نمای ۶: تقویم و زمان ارائه‌ها (calendar)
      ======================================================================== */
+  async function bookSlot(eventId, closeModalFn) {
+    try {
+      await P.api(`/api/student/calendar/book/${encodeURIComponent(eventId)}`, {
+        method: 'POST'
+      });
+      if (typeof closeModalFn === 'function') closeModalFn();
+      P.toast('نوبت ارائه با موفقیت برای شما رزرو شد.', 'success');
+      await loadDashboard({ silent: true });
+    } catch (err) {
+      P.toast(err.message || 'خطا در رزرو نوبت ارائه', 'danger');
+    }
+  }
+
+  async function cancelBooking(eventId) {
+    try {
+      await P.api(`/api/student/calendar/cancel/${encodeURIComponent(eventId)}`, {
+        method: 'POST'
+      });
+      P.toast('رزرو نوبت لغو شد و این زمان مجدداً آزاد گردید.', 'success');
+      await loadDashboard({ silent: true });
+    } catch (err) {
+      P.toast(err.message || 'خطا در لغو رزرو', 'danger');
+    }
+  }
+
   function renderCalendarView() {
     const bookingBtn = byId('booking-url-btn');
     if (bookingBtn) {
@@ -1110,8 +1137,8 @@
       if (!state.myEvents.length) {
         myListEl.innerHTML = `
           <div class="empty-state text-xs md:col-span-2 space-y-2">
-            <div class="font-bold">هنوز نوبت ارائه‌ای برای شما ثبت یا همگام‌سازی نشده است.</div>
-            <div>در صورت رزرو نوبت در Google Calendar، با همگام‌سازی استاد نوبت شما همراه با مهلت فریز کد نمایش داده می‌شود.</div>
+            <div class="font-bold">هنوز نوبت ارائه‌ای برای شما ثبت یا رزرو نشده است.</div>
+            <div>از بخش «تایم‌های خالی قابل رزرو» در پایین، نوبت دلخواه خود را انتخاب و رزرو کنید.</div>
           </div>
         `;
       } else {
@@ -1121,6 +1148,8 @@
             const modeInfo = P.MODE_META[ev.mode] || P.MODE_META.online_meet;
             const freeze = P.computeCodeFreeze(ev.startAt);
             const meetHref = P.safeHref(ev.meetingUrl || '');
+            const startMs = Date.parse(ev.startAt || '');
+            const canCancel = Number.isFinite(startMs) && Date.now() < startMs - 4 * 3600 * 1000;
 
             return `
               <article class="surface-sheet rounded-2xl p-5 space-y-3">
@@ -1152,17 +1181,108 @@
                   <span>${P.esc(freeze || '—')}</span>
                 </div>
 
-                ${meetHref ? `
-                  <a href="${P.esc(meetHref)}" target="_blank" rel="noopener noreferrer" class="btn-ghost-accent w-full justify-center no-underline text-xs">
-                    ورود به لینک جلسه آنلاین ↗
-                  </a>
-                ` : ''}
+                <div class="flex flex-wrap items-center gap-2">
+                  ${meetHref ? `
+                    <a href="${P.esc(meetHref)}" target="_blank" rel="noopener noreferrer" class="btn-ghost-accent flex-1 justify-center no-underline text-xs">
+                      ورود به لینک جلسه آنلاین ↗
+                    </a>
+                  ` : ''}
+                  ${canCancel ? `
+                    <button type="button" data-cancel-booking="${P.esc(ev.id)}" class="btn-danger-soft text-xs">
+                      لغو رزرو
+                    </button>
+                  ` : ''}
+                </div>
 
                 ${ev.note ? `<p class="text-xs m-0" style="color:var(--ink-2)">${P.esc(ev.note)}</p>` : ''}
               </article>
             `;
           })
           .join('');
+
+        myListEl.querySelectorAll('[data-cancel-booking]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            cancelBooking(btn.getAttribute('data-cancel-booking'));
+          });
+        });
+      }
+    }
+
+    // بخش تایم‌های خالی قابل رزرو
+    const filterWrap = byId('available-slots-phase-filter');
+    const slotsWrap = byId('available-slots-list');
+    if (filterWrap) {
+      const chips = [
+        { key: 'all', label: 'همه فازها' },
+        { key: '1', label: 'فاز ۱' },
+        { key: '2', label: 'فاز ۲' },
+        { key: '3', label: 'فاز ۳' },
+        { key: '4', label: 'فاز ۴' }
+      ];
+      filterWrap.innerHTML = chips
+        .map(
+          (c) => `
+          <button type="button" data-slot-phase="${P.esc(c.key)}" class="sim-mode-btn ${state.slotPhaseFilter === c.key ? 'is-active' : ''}">
+            ${P.esc(c.label)}
+          </button>
+        `
+        )
+        .join('');
+      filterWrap.querySelectorAll('[data-slot-phase]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.slotPhaseFilter = btn.getAttribute('data-slot-phase') || 'all';
+          renderCalendarView();
+        });
+      });
+    }
+
+    if (slotsWrap) {
+      const openSlots = (state.availableSlots || []).filter((s) => {
+        if (state.slotPhaseFilter !== 'all' && String(s.phase) !== String(state.slotPhaseFilter)) {
+          return false;
+        }
+        const ms = Date.parse(s.startAt || '');
+        return !Number.isFinite(ms) || ms > Date.now() - 3600 * 1000;
+      });
+
+      if (!openSlots.length) {
+        slotsWrap.innerHTML = `
+          <div class="empty-state text-xs md:col-span-2 lg:col-span-3">
+            در حال حاضر تایم خالی جدیدی برای این فیلتر تعریف نشده است.
+          </div>
+        `;
+      } else {
+        slotsWrap.innerHTML = openSlots
+          .map((slot) => {
+            const ph = P.PHASE_META[slot.phase] || P.PHASE_META[1];
+            const modeInfo = P.MODE_META[slot.mode] || P.MODE_META.online_meet;
+            const hasBookedPhase = state.myEvents.some((e) => Number(e.phase) === Number(slot.phase));
+            return `
+              <div class="surface-sheet rounded-xl p-4 space-y-3 flex flex-col justify-between">
+                <div class="space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-1.5">
+                    <span class="phase-pill" data-phase="${P.esc(slot.phase || 1)}">${P.esc(ph.shortLabel)}</span>
+                    <span class="status-badge" data-tone="${P.esc(modeInfo.tone)}">${P.esc(modeInfo.label)}</span>
+                  </div>
+                  <div class="text-sm font-bold">${P.esc(P.formatJalaliDate(slot.startAt))}</div>
+                  <div class="text-xs font-medium" style="color:var(--ink-2)">
+                    ساعت ${P.esc(P.formatTime(slot.startAt))}${slot.endAt ? ` تا ${P.esc(P.formatTime(slot.endAt))}` : ''}
+                  </div>
+                  ${slot.location ? `<div class="text-[11px]" style="color:var(--ink-3)">${P.esc(slot.location)}</div>` : ''}
+                </div>
+                <button type="button" data-book-slot="${P.esc(slot.id)}" class="btn-solid w-full text-xs" ${hasBookedPhase ? 'disabled title="برای این فاز قبلاً نوبت رزرو کرده‌اید"' : ''}>
+                  ${hasBookedPhase ? 'نوبت این فاز رزرو شده' : 'رزرو این نوبت'}
+                </button>
+              </div>
+            `;
+          })
+          .join('');
+
+        slotsWrap.querySelectorAll('[data-book-slot]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            bookSlot(btn.getAttribute('data-book-slot'));
+          });
+        });
       }
     }
 
@@ -1172,8 +1292,9 @@
         state.calendarWidget = P.renderCalendarWidget(calWrap, {
           events: state.allEvents,
           initialPhase: 'all',
-          showStudentName: true,
-          currentUserId: state.user?.id || null
+          showStudentName: false,
+          currentUserId: state.user?.id || null,
+          onBookSlot: (ev, close) => bookSlot(ev.id, close)
         });
       } else {
         state.calendarWidget.setEvents(state.allEvents);
@@ -1327,6 +1448,9 @@
     state.activities = Array.isArray(data.activities) ? data.activities : [];
     state.myEvents = Array.isArray(data.myEvents) ? data.myEvents : [];
     state.allEvents = Array.isArray(data.allEvents) ? data.allEvents : [];
+    state.availableSlots = Array.isArray(data.availableSlots)
+      ? data.availableSlots
+      : state.allEvents.filter((e) => e.isAvailable);
     state.calendarConfig = data.calendarConfig || { appointmentBookingUrl: '', lastSyncAt: null };
 
     renderAll({ preserveDraft });
