@@ -1697,15 +1697,23 @@
 
     if (statusEl) {
       const report = cfg.lastSyncReport;
+      const termLabel = (cfg.termStartDate || cfg.termEndDate)
+        ? `بازه ترم: ${cfg.termStartDate ? formatJalaliDate(`${cfg.termStartDate}T12:00:00Z`) : '…'} تا ${cfg.termEndDate ? formatJalaliDate(`${cfg.termEndDate}T12:00:00Z`) : '…'}`
+        : '';
+      const skippedParts = [];
+      if (report?.skippedOutOfRange) skippedParts.push(`${toFaDigits(report.skippedOutOfRange)} خارج از بازه ترم`);
+      if (report?.skippedIgnored) skippedParts.push(`${toFaDigits(report.skippedIgnored)} نادیده‌گرفته‌شده`);
+      const skippedText = skippedParts.length ? ` · ${skippedParts.join(' · ')}` : '';
       statusEl.innerHTML = `
         <div class="flex flex-wrap items-center gap-2.5">
           <span class="status-badge ${cfg.icsUrl || (cfg.calendarId && cfg.hasApiKey) ? 'status-badge--accent' : 'status-badge--neutral'}">
             ${cfg.icsUrl ? 'متصل به لینک iCal گوگل' : cfg.calendarId && cfg.hasApiKey ? 'متصل به Google Calendar API' : 'اتصال خودکار گوگل تنظیم نشده'}
           </span>
+          ${termLabel ? `<span class="status-badge status-badge--neutral">${esc(termLabel)}</span>` : ''}
           <span style="color:var(--ink-2)">
             آخرین همگام‌سازی: <strong>${cfg.lastSyncAt ? esc(formatJalaliDateTime(cfg.lastSyncAt)) : 'انجام نشده'}</strong>
           </span>
-          ${report ? `<span class="text-[11px]" style="color:var(--ink-3)">(${esc(toFaDigits(report.totalParsed || 0))} رویداد · ${esc(toFaDigits(report.matched || 0))} تطبیق خودکار · ${esc(toFaDigits(report.unmatched || 0))} نیازمند تخصیص)</span>` : ''}
+          ${report ? `<span class="text-[11px]" style="color:var(--ink-3)">(${esc(toFaDigits(report.totalParsed || 0))} رویداد · ${esc(toFaDigits(report.matched || 0))} تطبیق خودکار · ${esc(toFaDigits(report.unmatched || 0))} نیازمند تخصیص${esc(skippedText)})</span>` : ''}
         </div>
         ${safeHref(cfg.appointmentBookingUrl) ? `<a href="${esc(safeHref(cfg.appointmentBookingUrl))}" target="_blank" rel="noopener noreferrer" class="btn-ghost-accent py-1 px-2.5 text-xs no-underline">لینک رزرو نوبت گوگل ↗</a>` : ''}
       `;
@@ -1877,11 +1885,34 @@
     openModal('calendar-event-modal');
   }
 
+  function updateTermDatePreviews() {
+    const sVal = document.getElementById('cal-cfg-term-start')?.value || '';
+    const eVal = document.getElementById('cal-cfg-term-end')?.value || '';
+    const sEl = document.getElementById('cal-cfg-term-start-jalali');
+    const eEl = document.getElementById('cal-cfg-term-end-jalali');
+    if (sEl) sEl.textContent = sVal ? `معادل شمسی: ${formatJalaliDate(`${sVal}T12:00:00Z`)}` : 'بدون محدودیت شروع';
+    if (eEl) eEl.textContent = eVal ? `معادل شمسی: ${formatJalaliDate(`${eVal}T12:00:00Z`)}` : 'بدون محدودیت پایان';
+  }
+
+  function renderIgnoredEventsBox(cfg) {
+    const ignoredWrap = document.getElementById('cal-cfg-ignored-wrap');
+    const ignoredCountEl = document.getElementById('cal-cfg-ignored-count');
+    const count = Array.isArray(cfg?.ignoredExternalUids) ? cfg.ignoredExternalUids.length : 0;
+    if (ignoredWrap && ignoredCountEl) {
+      ignoredWrap.classList.toggle('is-hidden', count === 0);
+      ignoredCountEl.textContent = `${toFaDigits(count)} رویداد حذف‌شده از تقویم گوگل در همگام‌سازی‌های بعدی نادیده گرفته می‌شوند.`;
+    }
+  }
+
   function openCalendarConfigModal() {
     const cfg = state.calendarConfig || {};
     document.getElementById('cal-cfg-ics-url').value = cfg.icsUrl || '';
     document.getElementById('cal-cfg-id').value = cfg.calendarId || '';
     document.getElementById('cal-cfg-booking-url').value = cfg.appointmentBookingUrl || '';
+    document.getElementById('cal-cfg-term-start').value = cfg.termStartDate || '';
+    document.getElementById('cal-cfg-term-end').value = cfg.termEndDate || '';
+    updateTermDatePreviews();
+    renderIgnoredEventsBox(cfg);
 
     const keyNote = document.getElementById('cal-cfg-apikey-note');
     if (keyNote) {
@@ -1894,7 +1925,11 @@
     if (reportEl) {
       if (cfg.lastSyncAt && cfg.lastSyncReport) {
         const r = cfg.lastSyncReport;
-        reportEl.innerHTML = `آخرین گزارش همگام‌سازی (${esc(formatJalaliDateTime(cfg.lastSyncAt))}): کل ${esc(toFaDigits(r.totalParsed))}، جدید ${esc(toFaDigits(r.added))}، به‌روز ${esc(toFaDigits(r.updated))}، تطبیق خودکار ${esc(toFaDigits(r.matched))}، نیازمند تخصیص ${esc(toFaDigits(r.unmatched))}.`;
+        const extra = [];
+        if (r.skippedOutOfRange) extra.push(`خارج از بازه ترم ${toFaDigits(r.skippedOutOfRange)}`);
+        if (r.skippedIgnored) extra.push(`نادیده‌گرفته‌شده ${toFaDigits(r.skippedIgnored)}`);
+        const extraStr = extra.length ? `، ${extra.join('، ')}` : '';
+        reportEl.innerHTML = `آخرین گزارش همگام‌سازی (${esc(formatJalaliDateTime(cfg.lastSyncAt))}): کل ${esc(toFaDigits(r.totalParsed))}، جدید ${esc(toFaDigits(r.added))}، به‌روز ${esc(toFaDigits(r.updated))}، تطبیق خودکار ${esc(toFaDigits(r.matched))}، نیازمند تخصیص ${esc(toFaDigits(r.unmatched))}${esc(extraStr)}.`;
       } else {
         reportEl.textContent = 'هنوز همگام‌سازی یا ورود فایل .ics انجام نشده است.';
       }
@@ -2205,13 +2240,32 @@
       const icsUrl = document.getElementById('cal-cfg-ics-url').value.trim();
       const calendarId = document.getElementById('cal-cfg-id').value.trim();
       const appointmentBookingUrl = document.getElementById('cal-cfg-booking-url').value.trim();
+      const termStartDate = document.getElementById('cal-cfg-term-start').value.trim();
+      const termEndDate = document.getElementById('cal-cfg-term-end').value.trim();
       const res = await api('/api/instructor/calendar/config', {
         method: 'PUT',
-        body: { icsUrl, calendarId, appointmentBookingUrl }
+        body: { icsUrl, calendarId, appointmentBookingUrl, termStartDate, termEndDate }
       });
       state.calendarConfig = res.calendarConfig || {};
       return res;
     }
+
+    document.getElementById('cal-cfg-term-start')?.addEventListener('input', updateTermDatePreviews);
+    document.getElementById('cal-cfg-term-end')?.addEventListener('input', updateTermDatePreviews);
+
+    document.getElementById('cal-cfg-clear-ignored-btn')?.addEventListener('click', async () => {
+      try {
+        const res = await api('/api/instructor/calendar/config', {
+          method: 'PUT',
+          body: { clearIgnored: true }
+        });
+        state.calendarConfig = res.calendarConfig || {};
+        renderIgnoredEventsBox(state.calendarConfig);
+        toast('لیست رویدادهای نادیده‌گرفته‌شده پاک شد.', 'success');
+      } catch (err) {
+        toast(err.message, 'danger');
+      }
+    });
 
     document.getElementById('calendar-config-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();

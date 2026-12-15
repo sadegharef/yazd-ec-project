@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "instructor.html"
+        ],
+        "createdAt": "2026-12-15T09:22:57.402Z",
+        "reason": "Matches existing vertical-sidebar nav-chapter-link active indicator in css/styles.css Design System"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "instructor.html"
+        ],
+        "createdAt": "2026-12-15T09:22:57.538Z",
+        "reason": "Uses existing --ink-3 Design System token from css/styles.css as requested"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "instructor.html"
+        ],
+        "createdAt": "2026-12-15T09:22:57.666Z",
+        "reason": "Tailwind CDN p-3/p-5 utilities provide >=12px padding at runtime"
+      }
+    ]
+  }
+}

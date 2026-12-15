@@ -524,6 +524,83 @@ describe('Yazd EC Portal Backend API & Security', () => {
     assert.equal(assignRes.json.event.manuallyAssigned, true);
     assert.equal(assignRes.json.event.phase, 4);
 
+    // 8b. Term date range filtering + deleted external event stays ignored on re-sync
+    const badRange = await inst.put('/api/instructor/calendar/config', {
+      termStartDate: '2026-12-31',
+      termEndDate: '2026-09-01'
+    });
+    assert.equal(badRange.status, 400);
+
+    const setRange = await inst.put('/api/instructor/calendar/config', {
+      termStartDate: '2026-12-01',
+      termEndDate: '2027-02-01'
+    });
+    assert.equal(setRange.status, 200);
+    assert.equal(setRange.json.calendarConfig.termStartDate, '2026-12-01');
+    assert.equal(setRange.json.calendarConfig.termEndDate, '2027-02-01');
+
+    const icsWithOldAndNew = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'BEGIN:VEVENT',
+      'UID:ics-old-term@yazd.ac.ir',
+      'DTSTART:20260701T100000Z',
+      'DTEND:20260701T102000Z',
+      'SUMMARY:ارائه ترم قبل (قدیمی)',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:ics-unwanted-cur@yazd.ac.ir',
+      'DTSTART:20261220T100000Z',
+      'DTEND:20261220T102000Z',
+      'SUMMARY:جلسه انجمن علمی (بیتوک)',
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ].join('\r\n');
+
+    const rangeImport1 = await inst.post('/api/instructor/calendar/import-ics', {
+      icsText: icsWithOldAndNew
+    });
+    assert.equal(rangeImport1.status, 200);
+    assert.equal(rangeImport1.json.report.skippedOutOfRange, 1);
+    assert.equal(rangeImport1.json.report.added, 1);
+    assert.equal(
+      rangeImport1.json.events.some((e) => e.externalUid === 'ics-old-term@yazd.ac.ir'),
+      false
+    );
+
+    const unwantedEvt = rangeImport1.json.events.find(
+      (e) => e.externalUid === 'ics-unwanted-cur@yazd.ac.ir'
+    );
+    assert.ok(unwantedEvt);
+
+    // Delete the unwanted event -> should be added to ignoredExternalUids
+    const delUnwanted = await inst.del(`/api/instructor/calendar/events/${unwantedEvt.id}`);
+    assert.equal(delUnwanted.status, 200);
+    assert.equal(
+      delUnwanted.json.calendarConfig.ignoredExternalUids.includes('ics-unwanted-cur@yazd.ac.ir'),
+      true
+    );
+
+    // Re-import the same ICS -> unwanted event stays ignored!
+    const rangeImport2 = await inst.post('/api/instructor/calendar/import-ics', {
+      icsText: icsWithOldAndNew
+    });
+    assert.equal(rangeImport2.status, 200);
+    assert.equal(rangeImport2.json.report.skippedOutOfRange, 1);
+    assert.equal(rangeImport2.json.report.skippedIgnored, 1);
+    assert.equal(rangeImport2.json.report.added, 0);
+    assert.equal(
+      rangeImport2.json.events.some((e) => e.externalUid === 'ics-unwanted-cur@yazd.ac.ir'),
+      false
+    );
+
+    // Clear term filter & ignored list for clean state before backup
+    await inst.put('/api/instructor/calendar/config', {
+      termStartDate: '',
+      termEndDate: '',
+      clearIgnored: true
+    });
+
     // 9. Backup & Restore round-trip
     const backupRes = await inst.get('/api/instructor/backup');
     assert.equal(backupRes.status, 200);
