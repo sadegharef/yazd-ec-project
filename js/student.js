@@ -1122,13 +1122,27 @@
 
   function renderCalendarView() {
     const bookingBtn = byId('booking-url-btn');
+    const toggleGcalBtn = byId('toggle-student-gcal-btn');
+    const gcalBox = byId('student-gcal-booking-box');
+    const gcalIframe = byId('student-gcal-iframe');
+    const safeBooking = P.safeHref(state.calendarConfig?.appointmentBookingUrl || '');
+
     if (bookingBtn) {
-      const safeBooking = P.safeHref(state.calendarConfig?.appointmentBookingUrl || '');
       if (safeBooking) {
         bookingBtn.setAttribute('href', safeBooking);
         bookingBtn.classList.remove('is-hidden');
       } else {
         bookingBtn.classList.add('is-hidden');
+      }
+    }
+    if (toggleGcalBtn) {
+      toggleGcalBtn.classList.toggle('is-hidden', !safeBooking);
+      if (safeBooking && gcalIframe && !gcalIframe.getAttribute('src')) {
+        gcalIframe.setAttribute('src', safeBooking);
+      }
+      // به صورت پیش‌فرض اگر دانشجو هنوز نوبتی ندارد، باکس رزرو گوگل باز باشد
+      if (safeBooking && gcalBox && !state.myEvents.length && !gcalBox.dataset.userToggled) {
+        gcalBox.classList.remove('is-hidden');
       }
     }
 
@@ -1246,12 +1260,19 @@
       });
 
       if (!openSlots.length) {
-        slotsWrap.innerHTML = `
-          <div class="empty-state text-xs md:col-span-2 lg:col-span-3">
-            در حال حاضر تایم خالی جدیدی برای این فیلتر تعریف نشده است.
-          </div>
-        `;
+        const slotsSection = byId('available-slots-section');
+        if (slotsSection && safeBooking) {
+          slotsSection.classList.add('is-hidden');
+        } else {
+          slotsSection?.classList.remove('is-hidden');
+          slotsWrap.innerHTML = `
+            <div class="empty-state text-xs md:col-span-2 lg:col-span-3">
+              در حال حاضر تایم خالی جدیدی برای این فیلتر تعریف نشده است.
+            </div>
+          `;
+        }
       } else {
+        byId('available-slots-section')?.classList.remove('is-hidden');
         slotsWrap.innerHTML = openSlots
           .map((slot) => {
             const ph = P.PHASE_META[slot.phase] || P.PHASE_META[1];
@@ -1463,6 +1484,20 @@
     byId('open-mobile-sidebar')?.addEventListener('click', () => setMobileSidebarOpen(true));
     byId('close-mobile-sidebar')?.addEventListener('click', () => setMobileSidebarOpen(false));
     byId('sidebar-backdrop')?.addEventListener('click', () => setMobileSidebarOpen(false));
+
+    byId('toggle-student-gcal-btn')?.addEventListener('click', () => {
+      const box = byId('student-gcal-booking-box');
+      if (!box) return;
+      box.dataset.userToggled = '1';
+      box.classList.toggle('is-hidden');
+    });
+
+    byId('close-student-gcal-btn')?.addEventListener('click', () => {
+      const box = byId('student-gcal-booking-box');
+      if (!box) return;
+      box.dataset.userToggled = '1';
+      box.classList.add('is-hidden');
+    });
 
     byId('logout-btn')?.addEventListener('click', () => P.logout());
     byId('mobile-logout-btn')?.addEventListener('click', () => P.logout());

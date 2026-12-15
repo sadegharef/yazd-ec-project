@@ -616,6 +616,43 @@
           </div>
           <div class="field-hint">در صورت تعیین این بازه، در همگام‌سازی و نمایش تقویم فقط رویدادهای داخل این تاریخ در نظر گرفته می‌شوند و رویدادهای ترم‌های قبل وارد نمی‌شوند.</div>
         </div>
+        <div class="pt-3 hairline-t space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-bold">بازه‌های ۴گانه فازها (تشخیص خودکار شنبه تا جمعه)</div>
+            <button type="button" id="cal-cfg-auto-phases-btn" class="btn-ghost-accent py-1 px-2.5 text-[11px]">محاسبه خودکار با فاصله ۳ هفته</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div class="surface-well rounded-lg p-2.5 space-y-1.5">
+              <div class="font-bold">فاز ۱ <span id="cal-cfg-p1-jalali" class="font-normal text-[11px]" style="color:var(--ink-3)"></span></div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <input id="cal-cfg-p1-start" type="date" dir="ltr" class="field-input text-left font-mono text-[11px]" title="شروع فاز ۱ (شنبه)" />
+                <input id="cal-cfg-p1-end" type="date" dir="ltr" class="field-input text-left font-mono text-[11px]" title="پایان فاز ۱ (جمعه)" />
+              </div>
+            </div>
+            <div class="surface-well rounded-lg p-2.5 space-y-1.5">
+              <div class="font-bold">فاز ۲ <span id="cal-cfg-p2-jalali" class="font-normal text-[11px]" style="color:var(--ink-3)"></span></div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <input id="cal-cfg-p2-start" type="date" dir="ltr" class="field-input text-left font-mono text-[11px]" title="شروع فاز ۲ (شنبه)" />
+                <input id="cal-cfg-p2-end" type="date" dir="ltr" class="field-input text-left font-mono text-[11px]" title="پایان فاز ۲ (جمعه)" />
+              </div>
+            </div>
+            <div class="surface-well rounded-lg p-2.5 space-y-1.5">
+              <div class="font-bold">فاز ۳ <span id="cal-cfg-p3-jalali" class="font-normal text-[11px]" style="color:var(--ink-3)"></span></div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <input id="cal-cfg-p3-start" type="date" dir="ltr" class="field-input text-left font-mono text-[11px]" title="شروع فاز ۳ (شنبه)" />
+                <input id="cal-cfg-p3-end" type="date" dir="ltr" class="field-input text-left font-mono text-[11px]" title="پایان فاز ۳ (جمعه)" />
+              </div>
+            </div>
+            <div class="surface-well rounded-lg p-2.5 space-y-1.5">
+              <div class="font-bold">فاز ۴ <span id="cal-cfg-p4-jalali" class="font-normal text-[11px]" style="color:var(--ink-3)"></span></div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <input id="cal-cfg-p4-start" type="date" dir="ltr" class="field-input text-left font-mono text-[11px]" title="شروع فاز ۴ (شنبه)" />
+                <input id="cal-cfg-p4-end" type="date" dir="ltr" class="field-input text-left font-mono text-[11px]" title="پایان فاز ۴ (جمعه)" />
+              </div>
+            </div>
+          </div>
+          <div class="field-hint">اگر رویدادهای Google Calendar عنوان فاز نداشته باشند، بر اساس این بازه‌های شنبه تا جمعه به‌طور خودکار به فاز ۱ تا ۴ منتسب می‌شوند.</div>
+        </div>
         <div id="cal-cfg-ignored-wrap" class="is-hidden surface-well rounded-lg p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span id="cal-cfg-ignored-count" style="color:var(--ink-2)"></span>
           <button type="button" id="cal-cfg-clear-ignored-btn" class="btn-quiet py-1 px-2.5 text-[11px]">بازنشانی لیست نادیده‌گرفته‌شده‌ها</button>

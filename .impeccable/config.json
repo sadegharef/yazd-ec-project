@@ -29,6 +29,42 @@
         ],
         "createdAt": "2026-12-15T09:22:57.666Z",
         "reason": "Tailwind CDN p-3/p-5 utilities provide >=12px padding at runtime"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "instructor.html"
+        ],
+        "createdAt": "2026-12-15T12:31:39.999Z",
+        "reason": "Preserves existing paper/sepia Design System palette from css/styles.css"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "instructor.html"
+        ],
+        "createdAt": "2026-12-15T12:31:40.203Z",
+        "reason": "Preserves existing carbon theme tokens from css/styles.css"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "css/portal.css"
+        ],
+        "createdAt": "2026-12-15T12:31:40.420Z",
+        "reason": "Phase-colored right border indicator on Jalali calendar pills and active sidebar nav"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "student.html"
+        ],
+        "createdAt": "2026-12-15T12:31:40.598Z",
+        "reason": "Matches existing vertical-sidebar nav-chapter-link active indicator in css/styles.css"
       }
     ]
   }

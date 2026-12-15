@@ -452,9 +452,28 @@
                 <div class="type-kicker">برنامه ارائه‌های کلاسی و مهلت فریز ۴ ساعته کد</div>
                 <h1 class="type-section-title text-2xl md:text-3xl m-0">تقویم و زمان ارائه‌ها</h1>
               </div>
-              <a id="booking-url-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn-solid text-xs no-underline is-hidden">
-                رزرو نوبت ارائه در Google Calendar ↗
-              </a>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="toggle-student-gcal-btn" class="btn-solid text-xs is-hidden">
+                  مشاهده و رزرو نوبت در Google Calendar
+                </button>
+                <a id="booking-url-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn-quiet text-xs no-underline is-hidden">
+                  باز کردن در تب جدید ↗
+                </a>
+              </div>
+            </div>
+
+            <!-- باکس رزرو مستقیم نوبت از لینک Appointment گوگل کلندر -->
+            <div id="student-gcal-booking-box" class="surface-sheet rounded-2xl overflow-hidden is-hidden">
+              <div class="px-5 py-3.5 hairline-b flex flex-wrap items-center justify-between gap-2" style="background:var(--bg-subtle)">
+                <div>
+                  <h2 class="type-subheading text-sm m-0">رزرو نوبت ارائه از تقویم گوگل (Google Calendar Appointment)</h2>
+                  <div class="type-caption">تایم‌های خالی هر فاز را در تقویم زیر انتخاب و رزرو کنید؛ پس از همگام‌سازی استاد، نوبت شما در لیست «نوبت‌های ارائه من» ثبت می‌شود.</div>
+                </div>
+                <button type="button" id="close-student-gcal-btn" class="btn-quiet py-1 px-2.5 text-xs">بستن</button>
+              </div>
+              <div class="p-3">
+                <iframe id="student-gcal-iframe" title="رزرو نوبت ارائه در Google Calendar" style="border:0" width="100%" height="560" frameborder="0" loading="lazy"></iframe>
+              </div>
             </div>
 
             <!-- نوبت‌های ارائه من -->

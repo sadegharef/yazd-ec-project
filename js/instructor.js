@@ -1906,6 +1906,19 @@
     }
   }
 
+  function updatePhaseWindowPreviews() {
+    [1, 2, 3, 4].forEach((p) => {
+      const s = document.getElementById(`cal-cfg-p${p}-start`)?.value || '';
+      const e = document.getElementById(`cal-cfg-p${p}-end`)?.value || '';
+      const lbl = document.getElementById(`cal-cfg-p${p}-jalali`);
+      if (lbl) {
+        lbl.textContent = s && e
+          ? `(${formatJalaliDate(`${s}T12:00:00Z`)} تا ${formatJalaliDate(`${e}T12:00:00Z`)})`
+          : '';
+      }
+    });
+  }
+
   function openCalendarConfigModal() {
     const cfg = state.calendarConfig || {};
     document.getElementById('cal-cfg-ics-url').value = cfg.icsUrl || '';
@@ -1913,7 +1926,16 @@
     document.getElementById('cal-cfg-booking-url').value = cfg.appointmentBookingUrl || '';
     document.getElementById('cal-cfg-term-start').value = cfg.termStartDate || '';
     document.getElementById('cal-cfg-term-end').value = cfg.termEndDate || '';
+    const pw = cfg.phaseWindows || {};
+    [1, 2, 3, 4].forEach((p) => {
+      const win = pw[p] || pw[String(p)] || {};
+      const sEl = document.getElementById(`cal-cfg-p${p}-start`);
+      const eEl = document.getElementById(`cal-cfg-p${p}-end`);
+      if (sEl) sEl.value = win.start || '';
+      if (eEl) eEl.value = win.end || '';
+    });
     updateTermDatePreviews();
+    updatePhaseWindowPreviews();
     renderIgnoredEventsBox(cfg);
 
     const keyNote = document.getElementById('cal-cfg-apikey-note');
@@ -2290,9 +2312,27 @@
       const appointmentBookingUrl = document.getElementById('cal-cfg-booking-url').value.trim();
       const termStartDate = document.getElementById('cal-cfg-term-start').value.trim();
       const termEndDate = document.getElementById('cal-cfg-term-end').value.trim();
+      const phaseWindows = {};
+      let hasAnyWindow = false;
+      [1, 2, 3, 4].forEach((p) => {
+        const start = document.getElementById(`cal-cfg-p${p}-start`)?.value.trim() || '';
+        const end = document.getElementById(`cal-cfg-p${p}-end`)?.value.trim() || '';
+        if (start && end) {
+          phaseWindows[p] = { start, end };
+          hasAnyWindow = true;
+        }
+      });
       const res = await api('/api/instructor/calendar/config', {
         method: 'PUT',
-        body: { icsUrl, calendarId, appointmentBookingUrl, termStartDate, termEndDate }
+        body: {
+          icsUrl,
+          calendarId,
+          appointmentBookingUrl,
+          termStartDate,
+          termEndDate,
+          phaseWindows: hasAnyWindow ? phaseWindows : null,
+          phaseWindowsLocked: hasAnyWindow
+        }
       });
       state.calendarConfig = res.calendarConfig || {};
       return res;
@@ -2300,6 +2340,37 @@
 
     document.getElementById('cal-cfg-term-start')?.addEventListener('input', updateTermDatePreviews);
     document.getElementById('cal-cfg-term-end')?.addEventListener('input', updateTermDatePreviews);
+    [1, 2, 3, 4].forEach((p) => {
+      document.getElementById(`cal-cfg-p${p}-start`)?.addEventListener('input', updatePhaseWindowPreviews);
+      document.getElementById(`cal-cfg-p${p}-end`)?.addEventListener('input', updatePhaseWindowPreviews);
+    });
+
+    document.getElementById('cal-cfg-auto-phases-btn')?.addEventListener('click', () => {
+      const p1Start = document.getElementById('cal-cfg-p1-start')?.value.trim()
+        || document.getElementById('cal-cfg-term-start')?.value.trim();
+      if (!p1Start) {
+        toast('ابتدا تاریخ شروع فاز ۱ (یا شروع ترم) را وارد کنید.', 'warn');
+        return;
+      }
+      const [y, m, d] = p1Start.split('-').map(Number);
+      const baseDt = new Date(Date.UTC(y, m - 1, d));
+      const offsetFromSat = (baseDt.getUTCDay() + 1) % 7;
+      const satMs = baseDt.getTime() - offsetFromSat * 86400000;
+      const toYmd = (ms) => {
+        const dt = new Date(ms);
+        return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+      };
+      [1, 2, 3, 4].forEach((p) => {
+        const sMs = satMs + (p - 1) * 28 * 86400000;
+        const eMs = sMs + 6 * 86400000;
+        const sEl = document.getElementById(`cal-cfg-p${p}-start`);
+        const eEl = document.getElementById(`cal-cfg-p${p}-end`);
+        if (sEl) sEl.value = toYmd(sMs);
+        if (eEl) eEl.value = toYmd(eMs);
+      });
+      updatePhaseWindowPreviews();
+      toast('بازه‌های ۴ فاز (شنبه تا جمعه با فاصله ۳ هفته) محاسبه شد.', 'info');
+    });
 
     document.getElementById('cal-cfg-clear-ignored-btn')?.addEventListener('click', async () => {
       try {

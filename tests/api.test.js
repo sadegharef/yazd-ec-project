@@ -598,6 +598,58 @@ describe('Yazd EC Portal Backend API & Security', () => {
     await inst.put('/api/instructor/calendar/config', {
       termStartDate: '',
       termEndDate: '',
+      phaseWindows: null,
+      clearIgnored: true
+    });
+
+    // 8c. Auto-detect 4 phases from Saturday-Friday windows with 3-week gap (no explicit phase text)
+    const icsAutoPhases = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'BEGIN:VEVENT',
+      'UID:auto-p1@yazd.ac.ir',
+      'DTSTART:20261017T100000Z',
+      'DTEND:20261017T102000Z',
+      'SUMMARY:زمان برای ارائه تجارت (فاطمه صمدی)',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:auto-p2@yazd.ac.ir',
+      'DTSTART:20261114T100000Z',
+      'DTEND:20261114T102000Z',
+      'SUMMARY:زمان برای ارائه تجارت (فاطمه صمدی)',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:auto-p3@yazd.ac.ir',
+      'DTSTART:20261212T100000Z',
+      'DTEND:20261212T102000Z',
+      'SUMMARY:زمان برای ارائه تجارت (فاطمه صمدی)',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:auto-p4@yazd.ac.ir',
+      'DTSTART:20270109T100000Z',
+      'DTEND:20270109T102000Z',
+      'SUMMARY:زمان برای ارائه تجارت (فاطمه صمدی)',
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ].join('\r\n');
+
+    const autoPhaseRes = await inst.post('/api/instructor/calendar/import-ics', {
+      icsText: icsAutoPhases
+    });
+    assert.equal(autoPhaseRes.status, 200);
+    assert.equal(autoPhaseRes.json.importedEvents.find((e) => e.externalUid === 'auto-p1@yazd.ac.ir')?.phase, 1);
+    assert.equal(autoPhaseRes.json.importedEvents.find((e) => e.externalUid === 'auto-p2@yazd.ac.ir')?.phase, 2);
+    assert.equal(autoPhaseRes.json.importedEvents.find((e) => e.externalUid === 'auto-p3@yazd.ac.ir')?.phase, 3);
+    assert.equal(autoPhaseRes.json.importedEvents.find((e) => e.externalUid === 'auto-p4@yazd.ac.ir')?.phase, 4);
+    assert.ok(autoPhaseRes.json.calendarConfig.phaseWindows['1']);
+    assert.ok(autoPhaseRes.json.calendarConfig.phaseWindows['4']);
+
+    // Clean up auto-phase test events & reset phaseWindows
+    for (const ev of autoPhaseRes.json.importedEvents) {
+      await inst.del(`/api/instructor/calendar/events/${ev.id}`);
+    }
+    await inst.put('/api/instructor/calendar/config', {
+      phaseWindows: null,
       clearIgnored: true
     });
 
