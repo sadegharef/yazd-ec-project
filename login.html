@@ -30,7 +30,7 @@
           <a href="index.html" class="btn-quiet py-1.5 px-3 text-xs no-underline">
             <span>→ بازگشت به صورت پروژه</span>
           </a>
-          <span class="hidden sm:inline text-xs font-bold">پرتال درس تجارت الکترونیکی — دانشگاه یزد</span>
+          <span id="login-masthead-course" class="hidden sm:inline text-xs font-bold">پرتال درس تجارت الکترونیکی — دانشگاه یزد</span>
         </div>
 
         <div class="flex items-center gap-3">
@@ -55,7 +55,10 @@
     <main class="login-main">
       <div class="login-card space-y-6">
         <div class="space-y-1.5 pb-4 hairline-b">
-          <div class="type-kicker">دانشگاه یزد · دانشکده مهندسی کامپیوتر</div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="login-course-university" class="type-kicker">دانشگاه یزد · دانشکده مهندسی کامپیوتر</div>
+            <span id="login-course-term" class="status-badge status-badge--accent text-[11px] is-hidden"></span>
+          </div>
           <h1 id="auth-page-title" class="type-section-title text-xl md:text-2xl m-0">ورود به پنل کاربری</h1>
           <p id="auth-page-subtitle" class="type-caption m-0">دسترسی یکپارچه دانشجویان، استاد درس و دستیار تدریس</p>
         </div>

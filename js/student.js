@@ -37,6 +37,7 @@
     availableSlots: [],
     slotPhaseFilter: 'all',
     calendarConfig: { appointmentBookingUrl: '', lastSyncAt: null },
+    courseInfo: null,
     activeView: 'overview',
     commentPhaseFilter: 'all',
     announcementPhaseFilter: 'all',
@@ -195,6 +196,26 @@
     const mobileBadge = byId('mobile-student-badge');
     const greeting = byId('overview-greeting');
 
+    if (state.courseInfo) {
+      const ci = state.courseInfo;
+      const sideCourse = byId('student-sidebar-course-title');
+      const sideTerm = byId('student-sidebar-term-badge');
+      if (sideCourse && ci.courseTitle) {
+        sideCourse.textContent = `درس ${ci.courseTitle}`;
+      }
+      if (sideTerm) {
+        if (ci.termTitle) {
+          sideTerm.textContent = ci.termTitle;
+          sideTerm.classList.remove('is-hidden');
+        } else {
+          sideTerm.classList.add('is-hidden');
+        }
+      }
+      if (ci.courseTitle) {
+        document.title = `پنل دانشجو | درس ${ci.courseTitle}${ci.termTitle ? ` (${ci.termTitle})` : ''}`;
+      }
+    }
+
     if (nameEl) nameEl.textContent = name;
     if (sidEl) sidEl.textContent = sid;
     if (projEl) {
@@ -229,9 +250,63 @@
   /* ========================================================================
      نمای ۱: پیشخوان دانشجو (overview)
      ======================================================================== */
+  function renderStudentCourseCard() {
+    const card = byId('student-overview-course-card');
+    if (!card) return;
+    const ci = state.courseInfo;
+    if (!ci || (!ci.courseTitle && !ci.termTitle)) {
+      card.classList.add('is-hidden');
+      card.innerHTML = '';
+      return;
+    }
+
+    const channelHref = P.safeHref(ci.courseChannelUrl || '');
+    const termRangeText =
+      ci.termStartDate || ci.termEndDate
+        ? `${ci.termStartDate ? P.formatJalaliDate(`${ci.termStartDate}T12:00:00Z`) : '…'} تا ${ci.termEndDate ? P.formatJalaliDate(`${ci.termEndDate}T12:00:00Z`) : '…'}`
+        : '';
+
+    const metaItems = [];
+    if (ci.instructorName) metaItems.push({ label: 'استاد درس', value: ci.instructorName });
+    if (ci.taNames) metaItems.push({ label: 'دستیار تدریس', value: ci.taNames });
+    if (ci.classSchedule) metaItems.push({ label: 'زمان و مکان کلاس', value: ci.classSchedule });
+    if (termRangeText) metaItems.push({ label: 'بازه ترم جاری', value: termRangeText });
+
+    card.classList.remove('is-hidden');
+    card.innerHTML = `
+      <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+        <div class="space-y-1.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            ${ci.termTitle ? `<span class="status-badge status-badge--accent">${P.esc(ci.termTitle)}</span>` : ''}
+            ${ci.courseCode ? `<span class="status-badge status-badge--neutral font-mono" dir="ltr">کد: ${P.esc(ci.courseCode)}</span>` : ''}
+            ${ci.university ? `<span class="text-[11px]" style="color:var(--ink-3)">${P.esc(ci.university)}</span>` : ''}
+          </div>
+          <h2 class="type-subheading text-base m-0">${P.esc(ci.courseTitle || 'تجارت الکترونیکی')}</h2>
+          ${ci.description ? `<p class="text-xs m-0 leading-relaxed" style="color:var(--ink-2)">${P.esc(ci.description)}</p>` : ''}
+        </div>
+        ${channelHref ? `
+          <a href="${P.esc(channelHref)}" target="_blank" rel="noopener noreferrer" class="btn-ghost-accent text-xs shrink-0 no-underline">
+            ${P.esc(ci.courseChannelLabel || 'کانال / سامانه درس')} ↗
+          </a>
+        ` : ''}
+      </div>
+      ${metaItems.length ? `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mt-3.5 pt-3.5 hairline-t text-xs">
+          ${metaItems.map((m) => `
+            <div class="surface-well rounded-lg px-3 py-2">
+              <div class="text-[10px]" style="color:var(--ink-3)">${P.esc(m.label)}</div>
+              <div class="font-semibold mt-0.5 truncate" title="${P.esc(m.value)}">${P.esc(m.value)}</div>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    `;
+  }
+
   function renderOverview() {
     const user = state.user;
     if (!user) return;
+    renderStudentCourseCard();
 
     const evalObj = user.evaluation || {};
     const published = Boolean(evalObj.published);
@@ -1473,6 +1548,7 @@
       ? data.availableSlots
       : state.allEvents.filter((e) => e.isAvailable);
     state.calendarConfig = data.calendarConfig || { appointmentBookingUrl: '', lastSyncAt: null };
+    state.courseInfo = data.courseInfo || state.courseInfo;
 
     renderAll({ preserveDraft });
   }

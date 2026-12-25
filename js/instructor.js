@@ -40,16 +40,26 @@
     rubric: [],
     rubricDraft: [],
     rubricDirty: false,
+    rubricEditMode: false,
     rubricPhaseFilter: 'all',
     announcements: [],
     comments: [],
     calendarEvents: [],
     calendarConfig: {},
+    courseInfo: null,
     activities: [],
     activeView: 'overview',
     studentSearch: '',
     studentFilter: 'all',
+    studentsViewMode: 'table',
+    quickPhase: 1,
+    quickPhaseInitialized: false,
+    quickPhaseFilter: 'all',
+    quickPhaseSearch: '',
+    quickPhaseDraft: {},
     calendarStudentFilter: 'all',
+    unmatchedExpanded: false,
+    viewingEventId: null,
     calendarWidget: null,
     drawer: {
       open: false,
@@ -243,6 +253,7 @@
     state.comments = Array.isArray(res.comments) ? res.comments : [];
     state.calendarEvents = Array.isArray(res.calendarEvents) ? res.calendarEvents : [];
     state.calendarConfig = res.calendarConfig || {};
+    state.courseInfo = res.courseInfo || state.courseInfo;
     state.activities = Array.isArray(res.activities) ? res.activities : [];
 
     renderShellHeader();
@@ -255,6 +266,26 @@
     const roleEl = document.getElementById('instructor-role-badge');
     const metaEl = document.getElementById('instructor-user-meta');
     const mobileBadge = document.getElementById('mobile-user-badge');
+
+    if (state.courseInfo) {
+      const ci = state.courseInfo;
+      const sideCourse = document.getElementById('sidebar-course-title');
+      const sideTerm = document.getElementById('sidebar-term-badge');
+      if (sideCourse && ci.courseTitle) {
+        sideCourse.textContent = ci.courseTitle;
+      }
+      if (sideTerm) {
+        if (ci.termTitle) {
+          sideTerm.textContent = ci.termTitle;
+          sideTerm.classList.remove('is-hidden');
+        } else {
+          sideTerm.classList.add('is-hidden');
+        }
+      }
+      if (ci.courseTitle) {
+        document.title = `پنل استاد | درس ${ci.courseTitle}${ci.termTitle ? ` (${ci.termTitle})` : ''}`;
+      }
+    }
 
     if (nameEl) nameEl.textContent = fullName(state.user);
     const titleText = state.user?.title || 'استاد درس';
@@ -299,7 +330,48 @@
   /* ========================================================================
      نمای ۱: نمای کلی کلاس (Overview)
      ======================================================================== */
+  function renderOverviewCourseBanner() {
+    const banner = document.getElementById('overview-course-banner');
+    if (!banner) return;
+    const ci = state.courseInfo;
+    if (!ci || (!ci.courseTitle && !ci.termTitle)) {
+      banner.classList.add('is-hidden');
+      banner.innerHTML = '';
+      return;
+    }
+
+    const channelHref = safeHref(ci.courseChannelUrl || '');
+    const termRange =
+      ci.termStartDate || ci.termEndDate
+        ? `${ci.termStartDate ? formatJalaliDate(`${ci.termStartDate}T12:00:00Z`) : '…'} تا ${ci.termEndDate ? formatJalaliDate(`${ci.termEndDate}T12:00:00Z`) : '…'}`
+        : '';
+
+    const chips = [];
+    if (ci.courseCode) chips.push(`<span class="status-badge status-badge--neutral font-mono" dir="ltr">کد: ${esc(ci.courseCode)}</span>`);
+    if (ci.classSchedule) chips.push(`<span class="text-[11px]" style="color:var(--ink-2)">${esc(ci.classSchedule)}</span>`);
+    if (termRange) chips.push(`<span class="text-[11px]" style="color:var(--ink-3)">بازه ترم: ${esc(termRange)}</span>`);
+
+    banner.classList.remove('is-hidden');
+    banner.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-sm">${esc(ci.courseTitle || 'تجارت الکترونیکی')}</span>
+            ${ci.termTitle ? `<span class="status-badge status-badge--accent">${esc(ci.termTitle)}</span>` : ''}
+            ${ci.university ? `<span class="text-[11px] hidden sm:inline" style="color:var(--ink-3)">· ${esc(ci.university)}</span>` : ''}
+          </div>
+          ${chips.length ? `<div class="flex flex-wrap items-center gap-2.5">${chips.join('')}</div>` : ''}
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          ${channelHref ? `<a href="${esc(channelHref)}" target="_blank" rel="noopener noreferrer" class="btn-ghost-accent py-1 px-2.5 text-xs no-underline">${esc(ci.courseChannelLabel || 'کانال درس')} ↗</a>` : ''}
+          <button type="button" data-jump-view="settings" class="btn-quiet py-1 px-2.5 text-xs">ویرایش اطلاعات ترم</button>
+        </div>
+      </div>
+    `;
+  }
+
   function renderOverview() {
+    renderOverviewCourseBanner();
     const stats = state.stats || {};
     const unmatchedCount = state.calendarEvents.filter((e) => !e.matchedUserId).length;
 
@@ -403,7 +475,7 @@
           btn.addEventListener('click', () => {
             const id = btn.getAttribute('data-overview-event-id');
             const ev = state.calendarEvents.find((x) => x.id === id);
-            if (ev) openCalendarEventModal(ev);
+            if (ev) openCalendarEventDetailModal(ev);
           });
         });
       }
@@ -468,7 +540,302 @@
     });
   }
 
+  function getTehranTodayDateKey() {
+    try {
+      const fmt = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Tehran',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      });
+      return fmt.format(new Date());
+    } catch {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+  }
+
+  function getEventTehranDateKey(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    try {
+      const fmt = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Tehran',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      });
+      return fmt.format(d);
+    } catch {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+  }
+
+  function setStudentsViewMode(mode) {
+    const target = mode === 'quick-phases' ? 'quick-phases' : 'table';
+    state.studentsViewMode = target;
+
+    if (target === 'quick-phases' && !state.quickPhaseInitialized) {
+      const todayKey = getTehranTodayDateKey();
+      const sorted = [...state.calendarEvents]
+        .filter((e) => e.matchedUserId)
+        .sort((a, b) => new Date(a.startAt) - new Date(b.startAt));
+      const todayEvt = sorted.find((e) => getEventTehranDateKey(e.startAt) === todayKey);
+      const nextEvt = sorted.find((e) => new Date(e.startAt).getTime() >= Date.now() - 3600000);
+      const chosen = todayEvt || nextEvt || sorted[0];
+      if (chosen && chosen.phase) {
+        state.quickPhase = Math.min(4, Math.max(1, Number(chosen.phase) || 1));
+      }
+      state.quickPhaseInitialized = true;
+    }
+
+    document.querySelectorAll('[data-students-mode]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-students-mode') === target);
+    });
+    document.getElementById('students-table-mode')?.classList.toggle('is-hidden', target !== 'table');
+    document.getElementById('students-quick-phases-mode')?.classList.toggle('is-hidden', target !== 'quick-phases');
+
+    renderStudentsView();
+  }
+
+  function getQuickPhaseKey(studentId, phase) {
+    return `${studentId}:${phase}`;
+  }
+
+  function getEffectiveQuickPhaseValue(stu, phase) {
+    const key = getQuickPhaseKey(stu.id, phase);
+    const saved = stu.phaseDeliveries?.[phase] || { status: 'pending', note: '' };
+    if (state.quickPhaseDraft[key]) {
+      return state.quickPhaseDraft[key];
+    }
+    return {
+      studentId: stu.id,
+      phase: Number(phase),
+      status: saved.status || 'pending',
+      note: saved.note || ''
+    };
+  }
+
+  function isQuickPhaseEntryDirty(stu, phase, candidate) {
+    const saved = stu.phaseDeliveries?.[phase] || { status: 'pending', note: '' };
+    const savedStatus = saved.status || 'pending';
+    const savedNote = String(saved.note || '').trim();
+    const nextStatus = candidate?.status || 'pending';
+    const nextNote = String(candidate?.note || '').trim();
+    return savedStatus !== nextStatus || savedNote !== nextNote;
+  }
+
+  function updateQuickPhaseSaveBar() {
+    const bar = document.getElementById('quick-phase-save-bar');
+    const countEl = document.getElementById('quick-phase-dirty-count');
+    const saveBtn = document.getElementById('quick-phase-save-btn');
+    const keys = Object.keys(state.quickPhaseDraft);
+    const count = keys.length;
+    if (bar) bar.classList.toggle('is-hidden', count === 0);
+    if (countEl) countEl.textContent = `${toFaDigits(count)} تغییر`;
+    if (saveBtn) saveBtn.textContent = count > 0 ? `ذخیره تغییرات (${toFaDigits(count)} مورد)` : 'ذخیره تغییرات';
+  }
+
+  function getStudentEventForPhase(studentId, phase) {
+    const matches = state.calendarEvents
+      .filter((e) => e.matchedUserId === studentId && Number(e.phase) === Number(phase))
+      .sort((a, b) => new Date(a.startAt) - new Date(b.startAt));
+    return matches[0] || null;
+  }
+
+  function getQuickPhaseRows() {
+    const phase = Number(state.quickPhase || 1);
+    const filter = state.quickPhaseFilter || 'all';
+    const q = normalizeText(state.quickPhaseSearch);
+    const todayKey = getTehranTodayDateKey();
+
+    const rows = state.students.map((stu) => {
+      const ev = getStudentEventForPhase(stu.id, phase);
+      const effective = getEffectiveQuickPhaseValue(stu, phase);
+      return { stu, ev, effective };
+    }).filter(({ stu, ev, effective }) => {
+      if (q) {
+        const hay = normalizeText(`${stu.firstName} ${stu.lastName} ${stu.studentId} ${stu.project?.title || ''}`);
+        if (!hay.includes(q)) return false;
+      }
+      if (filter === 'scheduled') return Boolean(ev);
+      if (filter === 'today') return Boolean(ev && getEventTehranDateKey(ev.startAt) === todayKey);
+      if (filter === 'pending') return (effective.status || 'pending') === 'pending';
+      return true;
+    });
+
+    rows.sort((a, b) => {
+      const aTime = a.ev ? new Date(a.ev.startAt).getTime() : Infinity;
+      const bTime = b.ev ? new Date(b.ev.startAt).getTime() : Infinity;
+      if (aTime !== bTime) return aTime - bTime;
+      return (a.stu.lastName || '').localeCompare(b.stu.lastName || '', 'fa');
+    });
+
+    return rows;
+  }
+
+  function syncQuickPhaseRowDom(rowEl, stu, phase) {
+    if (!rowEl) return;
+    const key = getQuickPhaseKey(stu.id, phase);
+    const draft = state.quickPhaseDraft[key];
+    const effective = draft || getEffectiveQuickPhaseValue(stu, phase);
+    const dirty = Boolean(draft);
+    rowEl.classList.toggle('is-dirty', dirty);
+
+    const dirtyBadge = rowEl.querySelector('[data-qp-dirty-badge]');
+    if (dirtyBadge) dirtyBadge.classList.toggle('is-hidden', !dirty);
+
+    rowEl.querySelectorAll('[data-qp-set-status]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-qp-set-status') === effective.status);
+    });
+  }
+
+  function renderQuickPhasesView() {
+    const listEl = document.getElementById('quick-phases-list');
+    const summaryEl = document.getElementById('quick-phase-summary-line');
+    if (!listEl) return;
+
+    const phase = Number(state.quickPhase || 1);
+    document.querySelectorAll('[data-quick-phase]').forEach((btn) => {
+      btn.classList.toggle('is-active', Number(btn.getAttribute('data-quick-phase')) === phase);
+    });
+    const filterEl = document.getElementById('quick-phase-filter');
+    if (filterEl) filterEl.value = state.quickPhaseFilter || 'all';
+
+    const rows = getQuickPhaseRows();
+    const scheduledCount = rows.filter((r) => Boolean(r.ev)).length;
+    const hasPenaltyNote = phase <= 3 ? ' · تحویل‌نشدن در این فاز = کسر ۰.۵ نمره' : '';
+    if (summaryEl) {
+      summaryEl.textContent = `${PHASE_META[phase]?.label || `فاز ${phase}`} · ${toFaDigits(rows.length)} دانشجو در لیست (${toFaDigits(scheduledCount)} دارای نوبت تقویم)${hasPenaltyNote}`;
+    }
+
+    updateQuickPhaseSaveBar();
+
+    if (rows.length === 0) {
+      listEl.innerHTML = '<div class="empty-state text-xs">دانشجویی مطابق فیلتر انتخاب‌شده در این فاز یافت نشد.</div>';
+      return;
+    }
+
+    const STATUS_BTNS = [
+      { key: 'pending', label: 'در انتظار' },
+      { key: 'submitted', label: 'تحویل ✓' },
+      { key: 'late', label: 'تأخیر' },
+      { key: 'missed', label: 'تحویل نشده' }
+    ];
+
+    listEl.innerHTML = rows.map(({ stu, ev, effective }) => {
+      const key = getQuickPhaseKey(stu.id, phase);
+      const isDirty = Boolean(state.quickPhaseDraft[key]);
+      const meetHref = ev ? safeHref(ev.meetingUrl) : '';
+      const modeInfo = ev ? (MODE_META[ev.mode] || MODE_META.online_meet) : null;
+
+      return `
+        <div class="quick-phase-row ${isDirty ? 'is-dirty' : ''}" data-qp-row="${esc(stu.id)}">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-qp-open-student="${esc(stu.id)}" class="font-bold text-xs hover:underline bg-transparent border-0 p-0 cursor-pointer" style="color:var(--ink-1)">
+                  ${esc(fullName(stu))}
+                </button>
+                <span class="font-mono text-[11px]" dir="ltr" style="color:var(--ink-3)">${esc(stu.studentId)}</span>
+                <span data-qp-dirty-badge class="status-badge status-badge--accent text-[10px] px-1.5 py-0 ${isDirty ? '' : 'is-hidden'}">تغییر داده‌شده</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-[11px]" style="color:var(--ink-3)">
+                ${ev ? `
+                  <span class="status-badge status-badge--neutral text-[10px] px-2 py-0">
+                    ${esc(formatJalaliDate(ev.startAt))} · ${esc(formatTime(ev.startAt))}
+                  </span>
+                  <span class="status-badge text-[10px] px-1.5 py-0" data-tone="${esc(modeInfo.tone)}">${esc(modeInfo.shortLabel)}</span>
+                  ${meetHref ? `<a href="${esc(meetHref)}" target="_blank" rel="noopener noreferrer" class="btn-ghost-accent py-0 px-2 text-[10px] no-underline">ورود به Meet ↗</a>` : ''}
+                ` : '<span>بدون نوبت ثبت‌شده در این فاز</span>'}
+                ${stu.project?.title ? `<span class="truncate max-w-[240px]">· ${esc(stu.project.title)}</span>` : ''}
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0">
+              <div class="quick-status-group" role="group" aria-label="وضعیت ارائه ${esc(fullName(stu))}">
+                ${STATUS_BTNS.map((b) => `
+                  <button
+                    type="button"
+                    data-qp-student="${esc(stu.id)}"
+                    data-qp-set-status="${esc(b.key)}"
+                    class="quick-status-btn ${effective.status === b.key ? 'is-active' : ''}"
+                    data-status="${esc(b.key)}"
+                  >${esc(b.label)}</button>
+                `).join('')}
+              </div>
+              <input
+                type="text"
+                data-qp-note-input="${esc(stu.id)}"
+                class="field-input py-1.5 text-xs sm:w-44"
+                value="${esc(effective.note || '')}"
+                placeholder="یادداشت کوتاه..."
+              />
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('[data-qp-open-student]').forEach((btn) => {
+      btn.addEventListener('click', () => openStudentDrawer(btn.getAttribute('data-qp-open-student'), 'info'));
+    });
+
+    listEl.querySelectorAll('[data-qp-set-status]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const studentId = btn.getAttribute('data-qp-student');
+        const status = btn.getAttribute('data-qp-set-status');
+        const stu = state.students.find((s) => s.id === studentId);
+        if (!stu) return;
+
+        const key = getQuickPhaseKey(studentId, phase);
+        const cur = getEffectiveQuickPhaseValue(stu, phase);
+        const next = { studentId, phase, status, note: cur.note };
+        if (isQuickPhaseEntryDirty(stu, phase, next)) {
+          state.quickPhaseDraft[key] = next;
+        } else {
+          delete state.quickPhaseDraft[key];
+        }
+        const rowEl = listEl.querySelector(`[data-qp-row="${CSS.escape(studentId)}"]`);
+        syncQuickPhaseRowDom(rowEl, stu, phase);
+        updateQuickPhaseSaveBar();
+      });
+    });
+
+    listEl.querySelectorAll('[data-qp-note-input]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const studentId = inp.getAttribute('data-qp-note-input');
+        const stu = state.students.find((s) => s.id === studentId);
+        if (!stu) return;
+
+        const key = getQuickPhaseKey(studentId, phase);
+        const cur = getEffectiveQuickPhaseValue(stu, phase);
+        const next = { studentId, phase, status: cur.status, note: inp.value };
+        if (isQuickPhaseEntryDirty(stu, phase, next)) {
+          state.quickPhaseDraft[key] = next;
+        } else {
+          delete state.quickPhaseDraft[key];
+        }
+        const rowEl = listEl.querySelector(`[data-qp-row="${CSS.escape(studentId)}"]`);
+        syncQuickPhaseRowDom(rowEl, stu, phase);
+        updateQuickPhaseSaveBar();
+      });
+    });
+  }
+
   function renderStudentsView() {
+    document.querySelectorAll('[data-students-mode]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-students-mode') === state.studentsViewMode);
+    });
+    document.getElementById('students-table-mode')?.classList.toggle('is-hidden', state.studentsViewMode !== 'table');
+    document.getElementById('students-quick-phases-mode')?.classList.toggle('is-hidden', state.studentsViewMode !== 'quick-phases');
+
+    if (state.studentsViewMode === 'quick-phases') {
+      renderQuickPhasesView();
+      return;
+    }
+
     const tbody = document.getElementById('students-table-body');
     if (!tbody) return;
 
@@ -496,7 +863,7 @@
       const phaseChips = [1, 2, 3, 4].map((p) => {
         const st = deliveries[p]?.status || 'pending';
         const meta = DELIVERY_STATUS_META[st] || DELIVERY_STATUS_META.pending;
-        return `<span class="status-badge px-2 py-0.5 text-[10px]" data-tone="${esc(meta.tone)}" title="فاز ${esc(toFaDigits(p))}: ${esc(meta.label)}">${esc(toFaDigits(p))}</span>`;
+        return `<button type="button" data-open-student-phases="${esc(stu.id)}" class="status-badge px-2 py-0.5 text-[10px] cursor-pointer hover:opacity-85 transition" data-tone="${esc(meta.tone)}" title="فاز ${esc(toFaDigits(p))}: ${esc(meta.label)} (کلیک برای ویرایش)">${esc(toFaDigits(p))}</button>`;
       }).join('');
 
       return `
@@ -549,6 +916,12 @@
     tbody.querySelectorAll('[data-open-student]').forEach((btn) => {
       btn.addEventListener('click', () => {
         openStudentDrawer(btn.getAttribute('data-open-student'), 'info');
+      });
+    });
+
+    tbody.querySelectorAll('[data-open-student-phases]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openStudentDrawer(btn.getAttribute('data-open-student-phases'), 'phases');
       });
     });
   }
@@ -1398,23 +1771,35 @@
   }
 
   /* ========================================================================
-     نمای ۳: طراحی ماتریس روبریک (Rubric Matrix Designer)
+     نمای ۳: ماتریس روبریک (مشاهده در حالت پیش‌فرض + حالت ویرایش جداگانه)
      ======================================================================== */
   function renderRubricDesigner() {
     const listEl = document.getElementById('rubric-designer-list');
     const summaryEl = document.getElementById('rubric-summary-bar');
     const unsavedEl = document.getElementById('rubric-unsaved-banner');
+    const titleEl = document.getElementById('rubric-view-title');
+    const editBtn = document.getElementById('rubric-edit-btn');
+    const editActions = document.getElementById('rubric-edit-actions');
     if (!listEl) return;
+
+    const isEditing = Boolean(state.rubricEditMode);
+    if (titleEl) {
+      titleEl.textContent = isEditing ? 'ویرایش ماتریس روبریک' : 'ماتریس روبریک ارزیابی';
+    }
+    if (editBtn) editBtn.classList.toggle('is-hidden', isEditing);
+    if (editActions) editActions.classList.toggle('is-hidden', !isEditing);
 
     document.querySelectorAll('[data-rubric-phase]').forEach((btn) => {
       btn.classList.toggle('is-active', btn.getAttribute('data-rubric-phase') === String(state.rubricPhaseFilter));
     });
 
-    if (unsavedEl) unsavedEl.classList.toggle('is-hidden', !state.rubricDirty);
+    if (unsavedEl) unsavedEl.classList.toggle('is-hidden', !(isEditing && state.rubricDirty));
+
+    const sourceList = isEditing ? state.rubricDraft : state.rubric;
 
     let coreSum = 0;
     let bonusSum = 0;
-    state.rubricDraft.forEach((item) => {
+    sourceList.forEach((item) => {
       const val = Number(item.maxScore || 0);
       if (item.isBonus) bonusSum += val;
       else coreSum += val;
@@ -1422,20 +1807,70 @@
 
     if (summaryEl) {
       summaryEl.innerHTML = `
-        <span class="status-badge status-badge--neutral">تعداد معیارها: ${esc(toFaDigits(state.rubricDraft.length))}</span>
+        <span class="status-badge status-badge--neutral">تعداد معیارها: ${esc(toFaDigits(sourceList.length))}</span>
         <span class="status-badge status-badge--accent">جمع بارم اصلی: ${esc(toFaDigits(coreSum.toFixed(2)))}</span>
         <span class="status-badge status-badge--warm">جمع بارم تشویقی: ${esc(toFaDigits(bonusSum.toFixed(2)))}</span>
       `;
     }
 
-    const visibleItems = state.rubricDraft
+    const visibleItems = sourceList
       .map((item, idx) => ({ item, idx }))
       .filter(({ item }) =>
         state.rubricPhaseFilter === 'all' ? true : String(item.phase) === String(state.rubricPhaseFilter)
       );
 
     if (visibleItems.length === 0) {
-      listEl.innerHTML = '<div class="empty-state text-xs">معیاری برای این فاز ثبت نشده است. برای افزودن، دکمه «+ افزودن معیار جدید» را بزنید.</div>';
+      listEl.innerHTML = isEditing
+        ? '<div class="empty-state text-xs">معیاری برای این فاز ثبت نشده است. برای افزودن، دکمه «+ افزودن معیار جدید» را بزنید.</div>'
+        : '<div class="empty-state text-xs">معیاری برای این فاز ثبت نشده است.</div>';
+      return;
+    }
+
+    // حالت مشاهده (خوانا و بدون فرم)
+    if (!isEditing) {
+      const LEVEL_DEFS = [
+        { key: 'excellent', label: 'عالی (Excellent)' },
+        { key: 'good', label: 'خوب (Good)' },
+        { key: 'acceptable', label: 'قابل قبول (Acceptable)' },
+        { key: 'needs_work', label: 'نیازمند بهبود (Needs Work)' }
+      ];
+
+      listEl.innerHTML = visibleItems.map(({ item, idx }) => `
+        <article class="surface-sheet rounded-xl p-5 space-y-3.5">
+          <div class="flex flex-wrap items-start justify-between gap-3 pb-3 hairline-b">
+            <div class="space-y-1.5 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="type-numeral-xl text-xl">${esc(toFaDigits(idx + 1))}</span>
+                <span class="phase-pill" data-phase="${esc(item.phase)}">${esc(PHASE_META[item.phase]?.shortLabel || `فاز ${item.phase}`)}</span>
+                ${item.isBonus ? '<span class="status-badge status-badge--warm">معیار تشویقی</span>' : ''}
+                ${item.source ? `<span class="text-[11px]" style="color:var(--ink-3)">${esc(item.source)}</span>` : ''}
+              </div>
+              <h2 class="type-subheading text-base m-0">${esc(item.title || `معیار ${idx + 1}`)}</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <span class="status-badge status-badge--accent">بارم: ${esc(toFaDigits(item.maxScore ?? 0))}</span>
+              <span class="status-badge status-badge--neutral">حداقل قبولی: ${esc(toFaDigits(item.passThreshold ?? 0))}</span>
+            </div>
+          </div>
+
+          ${item.passCriteria ? `
+            <div class="text-xs leading-relaxed" style="color:var(--ink-2)">
+              <strong>حداقل معیار قبولی:</strong> ${esc(item.passCriteria)}
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+            ${LEVEL_DEFS.map((lvl) => `
+              <div class="rubric-read-level space-y-1.5" data-level="${esc(lvl.key)}">
+                <div class="font-bold text-[11px]" style="color:var(--ink-1)">${esc(lvl.label)}</div>
+                <p class="m-0 text-[11px] leading-relaxed" style="color:var(--ink-2)">
+                  ${item.levels?.[lvl.key] ? esc(item.levels[lvl.key]) : '<span style="color:var(--ink-3)">—</span>'}
+                </p>
+              </div>
+            `).join('')}
+          </div>
+        </article>
+      `).join('');
       return;
     }
 
@@ -1689,37 +2124,55 @@
   }
 
   /* ========================================================================
-     نمای ۵: تقویم ارائه‌ها و Google Calendar
+     نمای ۵: تقویم ارائه‌ها و Google Calendar (نسخه خلوت و منظم)
      ======================================================================== */
+  function closeCalMoreMenu() {
+    const menu = document.getElementById('cal-more-menu');
+    const btn = document.getElementById('cal-more-btn');
+    if (menu) menu.classList.add('is-hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
   function renderCalendarView() {
     const statusEl = document.getElementById('calendar-sync-status');
     const cfg = state.calendarConfig || {};
 
     if (statusEl) {
       const report = cfg.lastSyncReport;
-      const termLabel = (cfg.termStartDate || cfg.termEndDate)
-        ? `بازه ترم: ${cfg.termStartDate ? formatJalaliDate(`${cfg.termStartDate}T12:00:00Z`) : '…'} تا ${cfg.termEndDate ? formatJalaliDate(`${cfg.termEndDate}T12:00:00Z`) : '…'}`
+      const dotTone = cfg.icsUrl || (cfg.calendarId && cfg.hasApiKey) ? 'var(--accent)' : 'var(--ink-3)';
+      const connLabel = cfg.icsUrl
+        ? 'متصل به iCal گوگل'
+        : cfg.calendarId && cfg.hasApiKey
+          ? 'متصل به Google API'
+          : 'همگام‌سازی خودکار تنظیم نشده';
+      const syncLabel = cfg.lastSyncAt ? `آخرین همگام‌سازی: ${formatJalaliDateTime(cfg.lastSyncAt)}` : 'هنوز همگام‌سازی نشده';
+      const reportSummary = report
+        ? `${toFaDigits(report.totalParsed || 0)} رویداد · ${toFaDigits(report.matched || 0)} متصل به دانشجو`
         : '';
-      const skippedParts = [];
-      if (report?.skippedOutOfRange) skippedParts.push(`${toFaDigits(report.skippedOutOfRange)} خارج از بازه ترم`);
-      if (report?.skippedIgnored) skippedParts.push(`${toFaDigits(report.skippedIgnored)} نادیده‌گرفته‌شده`);
-      const skippedText = skippedParts.length ? ` · ${skippedParts.join(' · ')}` : '';
+
       statusEl.innerHTML = `
-        <div class="flex flex-wrap items-center gap-2.5">
-          <span class="status-badge ${cfg.icsUrl || (cfg.calendarId && cfg.hasApiKey) ? 'status-badge--accent' : 'status-badge--neutral'}">
-            ${cfg.icsUrl ? 'متصل به لینک iCal گوگل' : cfg.calendarId && cfg.hasApiKey ? 'متصل به Google Calendar API' : 'اتصال خودکار گوگل تنظیم نشده'}
-          </span>
-          ${termLabel ? `<span class="status-badge status-badge--neutral">${esc(termLabel)}</span>` : ''}
-          <span style="color:var(--ink-2)">
-            آخرین همگام‌سازی: <strong>${cfg.lastSyncAt ? esc(formatJalaliDateTime(cfg.lastSyncAt)) : 'انجام نشده'}</strong>
-          </span>
-          ${report ? `<span class="text-[11px]" style="color:var(--ink-3)">(${esc(toFaDigits(report.totalParsed || 0))} رویداد · ${esc(toFaDigits(report.matched || 0))} تطبیق خودکار · ${esc(toFaDigits(report.unmatched || 0))} نیازمند تخصیص${esc(skippedText)})</span>` : ''}
-        </div>
-        ${safeHref(cfg.appointmentBookingUrl) ? `<a href="${esc(safeHref(cfg.appointmentBookingUrl))}" target="_blank" rel="noopener noreferrer" class="btn-ghost-accent py-1 px-2.5 text-xs no-underline">لینک رزرو نوبت گوگل ↗</a>` : ''}
+        <span class="inline-flex items-center gap-1.5">
+          <span style="width:7px;height:7px;border-radius:9999px;background:${dotTone};display:inline-block"></span>
+          <span>${esc(connLabel)}</span>
+        </span>
+        <span>·</span>
+        <span>${esc(syncLabel)}</span>
+        ${reportSummary ? `<span>·</span><span>${esc(reportSummary)}</span>` : ''}
       `;
     }
 
-    // صف رویدادهای تخصیص‌نیافته (فقط رویدادهای همگام‌سازی‌شده از گوگل، نه تایم‌های خالی دستی)
+    const bookingLinkItem = document.getElementById('cal-booking-link-item');
+    if (bookingLinkItem) {
+      const bookingHref = safeHref(cfg.appointmentBookingUrl);
+      if (bookingHref) {
+        bookingLinkItem.href = bookingHref;
+        bookingLinkItem.classList.remove('is-hidden');
+      } else {
+        bookingLinkItem.classList.add('is-hidden');
+      }
+    }
+
+    // صف جمع‌شونده رویدادهای تخصیص‌نیافته
     const unmatchedSection = document.getElementById('calendar-unmatched-section');
     const unmatched = state.calendarEvents.filter(
       (e) => !e.matchedUserId && e.source !== 'manual' && !e.isAvailableSlot
@@ -1730,52 +2183,62 @@
         unmatchedSection.innerHTML = '';
       } else {
         unmatchedSection.classList.remove('is-hidden');
+        const expanded = Boolean(state.unmatchedExpanded);
         const stuOptions = state.students
           .map((s) => `<option value="${esc(s.id)}">${esc(fullName(s))} (${esc(s.studentId)})</option>`)
           .join('');
         unmatchedSection.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div class="font-bold">رویدادهای نیازمند تخصیص به دانشجو (${esc(toFaDigits(unmatched.length))})</div>
-              <div class="text-xs opacity-90">این رویدادها از تقویم گوگل یا فایل .ics وارد شده‌اند اما نام یا شماره دانشجویی در آن‌ها به‌طور خودکار شناسایی نشد.</div>
+            <div class="text-xs font-bold">
+              ${esc(toFaDigits(unmatched.length))} رویداد گوگل نیازمند تخصیص به دانشجو
             </div>
+            <button type="button" id="toggle-unmatched-btn" class="btn-quiet py-1 px-2.5 text-[11px]">
+              ${expanded ? 'بستن فهرست ▴' : 'مشاهده و تخصیص ▾'}
+            </button>
           </div>
-          <div class="space-y-2.5">
-            ${unmatched.map((ev) => `
-              <div class="surface-sheet rounded-xl p-3.5 grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center text-xs" data-unmatched-row="${esc(ev.id)}">
-                <div class="lg:col-span-4 space-y-0.5">
-                  <div class="font-bold">${esc(ev.title || 'رویداد بدون عنوان')}</div>
-                  <div class="text-[11px]" style="color:var(--ink-3)">${esc(formatJalaliDateTime(ev.startAt))}</div>
+          ${expanded ? `
+            <div class="space-y-2.5 pt-1">
+              ${unmatched.map((ev) => `
+                <div class="surface-sheet rounded-xl p-3 grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center text-xs" data-unmatched-row="${esc(ev.id)}">
+                  <div class="lg:col-span-4 space-y-0.5">
+                    <div class="font-bold">${esc(ev.title || 'رویداد بدون عنوان')}</div>
+                    <div class="text-[11px]" style="color:var(--ink-3)">${esc(formatJalaliDateTime(ev.startAt))}</div>
+                  </div>
+                  <div class="lg:col-span-3">
+                    <select data-assign-student class="field-input py-1.5 text-xs">
+                      <option value="">انتخاب دانشجو...</option>
+                      ${stuOptions}
+                    </select>
+                  </div>
+                  <div class="lg:col-span-2">
+                    <select data-assign-phase class="field-input py-1.5 text-xs">
+                      <option value="1" ${Number(ev.phase) === 1 ? 'selected' : ''}>فاز ۱</option>
+                      <option value="2" ${Number(ev.phase) === 2 ? 'selected' : ''}>فاز ۲</option>
+                      <option value="3" ${Number(ev.phase) === 3 ? 'selected' : ''}>فاز ۳</option>
+                      <option value="4" ${Number(ev.phase) === 4 ? 'selected' : ''}>فاز ۴</option>
+                    </select>
+                  </div>
+                  <div class="lg:col-span-2">
+                    <select data-assign-mode class="field-input py-1.5 text-xs">
+                      <option value="online_meet" ${ev.mode === 'online_meet' ? 'selected' : ''}>Google Meet</option>
+                      <option value="in_person" ${ev.mode === 'in_person' ? 'selected' : ''}>حضوری</option>
+                      <option value="online_alocome" ${ev.mode === 'online_alocome' ? 'selected' : ''}>الوکام</option>
+                    </select>
+                  </div>
+                  <div class="lg:col-span-1 flex items-center justify-end gap-1">
+                    <button type="button" data-assign-save="${esc(ev.id)}" class="btn-solid py-1 px-2.5 text-[11px]">تخصیص</button>
+                    <button type="button" data-assign-del="${esc(ev.id)}" class="btn-danger-soft py-1 px-2 text-[11px]" title="حذف رویداد">✕</button>
+                  </div>
                 </div>
-                <div class="lg:col-span-3">
-                  <select data-assign-student class="field-input">
-                    <option value="">انتخاب دانشجو...</option>
-                    ${stuOptions}
-                  </select>
-                </div>
-                <div class="lg:col-span-2">
-                  <select data-assign-phase class="field-input">
-                    <option value="1" ${Number(ev.phase) === 1 ? 'selected' : ''}>فاز ۱</option>
-                    <option value="2" ${Number(ev.phase) === 2 ? 'selected' : ''}>فاز ۲</option>
-                    <option value="3" ${Number(ev.phase) === 3 ? 'selected' : ''}>فاز ۳</option>
-                    <option value="4" ${Number(ev.phase) === 4 ? 'selected' : ''}>فاز ۴</option>
-                  </select>
-                </div>
-                <div class="lg:col-span-2">
-                  <select data-assign-mode class="field-input">
-                    <option value="online_meet" ${ev.mode === 'online_meet' ? 'selected' : ''}>Google Meet</option>
-                    <option value="in_person" ${ev.mode === 'in_person' ? 'selected' : ''}>حضوری</option>
-                    <option value="online_alocome" ${ev.mode === 'online_alocome' ? 'selected' : ''}>الوکام</option>
-                  </select>
-                </div>
-                <div class="lg:col-span-1 flex items-center justify-end gap-1">
-                  <button type="button" data-assign-save="${esc(ev.id)}" class="btn-solid py-1.5 px-2.5 text-[11px]">تخصیص</button>
-                  <button type="button" data-assign-del="${esc(ev.id)}" class="btn-danger-soft py-1.5 px-2 text-[11px]" title="حذف رویداد">✕</button>
-                </div>
-              </div>
-            `).join('')}
-          </div>
+              `).join('')}
+            </div>
+          ` : ''}
         `;
+
+        unmatchedSection.querySelector('#toggle-unmatched-btn')?.addEventListener('click', () => {
+          state.unmatchedExpanded = !state.unmatchedExpanded;
+          renderCalendarView();
+        });
 
         unmatchedSection.querySelectorAll('[data-assign-save]').forEach((btn) => {
           btn.addEventListener('click', async () => {
@@ -1818,6 +2281,8 @@
 
     // فیلتر دانشجو در ویجت تقویم
     const stuFilterEl = document.getElementById('calendar-student-filter');
+    const clearBtn = document.getElementById('calendar-clear-filter-btn');
+    const countEl = document.getElementById('calendar-filter-count');
     if (stuFilterEl) {
       const currentVal = state.calendarStudentFilter || 'all';
       stuFilterEl.innerHTML = `
@@ -1827,18 +2292,246 @@
       stuFilterEl.value = currentVal;
     }
 
-    const filteredEvents = state.calendarStudentFilter === 'all'
-      ? state.calendarEvents
-      : state.calendarEvents.filter((e) => e.matchedUserId === state.calendarStudentFilter);
+    const isFiltered = state.calendarStudentFilter !== 'all';
+    const filteredEvents = isFiltered
+      ? state.calendarEvents.filter((e) => e.matchedUserId === state.calendarStudentFilter)
+      : state.calendarEvents;
+
+    if (clearBtn) clearBtn.classList.toggle('is-hidden', !isFiltered);
+    if (countEl) {
+      countEl.textContent = isFiltered
+        ? `${toFaDigits(filteredEvents.length)} رویداد برای دانشجوی انتخاب‌شده`
+        : '';
+    }
 
     const calMount = document.getElementById('instructor-calendar-widget');
     if (calMount) {
       state.calendarWidget = renderCalendarWidget(calMount, {
         events: filteredEvents,
         showStudentName: true,
-        onEventClick: (ev) => openCalendarEventModal(ev)
+        onEventClick: (ev) => openCalendarEventDetailModal(ev)
       });
     }
+  }
+
+  function getAdjacentEvents(currentEv) {
+    const sorted = [...state.calendarEvents].sort(
+      (a, b) => new Date(a.startAt || 0) - new Date(b.startAt || 0)
+    );
+    const sameDayKey = getEventTehranDateKey(currentEv.startAt);
+    const sameDay = sorted.filter((e) => getEventTehranDateKey(e.startAt) === sameDayKey);
+    const pool = sameDay.length > 1 ? sameDay : sorted;
+    const idx = pool.findIndex((e) => e.id === currentEv.id);
+    return {
+      prev: idx > 0 ? pool[idx - 1] : null,
+      next: idx >= 0 && idx < pool.length - 1 ? pool[idx + 1] : null
+    };
+  }
+
+  function openCalendarEventDetailModal(ev) {
+    if (!ev || !ev.id) return;
+    state.viewingEventId = ev.id;
+
+    const badgesEl = document.getElementById('cal-detail-badges');
+    const titleEl = document.getElementById('cal-detail-title');
+    const bodyEl = document.getElementById('cal-detail-body');
+    const prevBtn = document.getElementById('cal-detail-prev-btn');
+    const nextBtn = document.getElementById('cal-detail-next-btn');
+
+    const phase = Number(ev.phase || 1);
+    const phaseMeta = PHASE_META[phase] || PHASE_META[1];
+    const modeInfo = MODE_META[ev.mode] || MODE_META.online_meet;
+    const meetHref = safeHref(ev.meetingUrl);
+    const freeze = computeCodeFreeze(ev.startAt);
+    const stu = ev.matchedUserId
+      ? state.students.find((s) => s.id === ev.matchedUserId)
+      : null;
+
+    if (badgesEl) {
+      badgesEl.innerHTML = `
+        <span class="phase-pill" data-phase="${esc(phase)}">${esc(phaseMeta.shortLabel)}</span>
+        <span class="status-badge" data-tone="${esc(modeInfo.tone)}">${esc(modeInfo.label)}</span>
+        ${!stu && ev.isAvailableSlot ? '<span class="status-badge status-badge--neutral">تایم خالی قابل رزرو</span>' : ''}
+        ${!stu && !ev.isAvailableSlot ? '<span class="status-badge status-badge--warm">تخصیص‌نیافته</span>' : ''}
+      `;
+    }
+    if (titleEl) {
+      titleEl.textContent = ev.title || (stu ? `ارائه ${phaseMeta.shortLabel} — ${fullName(stu)}` : 'جزئیات نوبت ارائه');
+    }
+
+    const { prev, next } = getAdjacentEvents(ev);
+    if (prevBtn) {
+      prevBtn.disabled = !prev;
+      prevBtn.onclick = prev ? () => openCalendarEventDetailModal(prev) : null;
+    }
+    if (nextBtn) {
+      nextBtn.disabled = !next;
+      nextBtn.onclick = next ? () => openCalendarEventDetailModal(next) : null;
+    }
+
+    const stuOptions = state.students
+      .map((s) => `<option value="${esc(s.id)}">${esc(fullName(s))} (${esc(s.studentId)})</option>`)
+      .join('');
+
+    const STATUS_BTNS = [
+      { key: 'pending', label: 'در انتظار' },
+      { key: 'submitted', label: 'تحویل ✓' },
+      { key: 'late', label: 'تأخیر' },
+      { key: 'missed', label: 'تحویل نشده' }
+    ];
+
+    const stuPhaseStatus = stu ? (stu.phaseDeliveries?.[phase]?.status || 'pending') : 'pending';
+    const stuGh = stu ? safeHref(stu.project?.githubUrl) : '';
+    const stuLive = stu ? safeHref(stu.project?.liveSiteUrl) : '';
+
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        ${meetHref ? `
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="${esc(meetHref)}" target="_blank" rel="noopener noreferrer" class="btn-solid flex-1 no-underline text-xs py-2.5">
+              ورود به جلسه آنلاین (${esc(modeInfo.shortLabel)}) ↗
+            </a>
+            <button type="button" id="cal-detail-copy-meet" class="btn-quiet text-xs py-2.5 px-3 shrink-0">کپی لینک</button>
+          </div>
+        ` : ''}
+
+        ${stu ? `
+          <div class="surface-well rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="space-y-0.5 min-w-0">
+                <div class="type-kicker">دانشجوی متناظر</div>
+                <div class="font-bold text-sm">${esc(fullName(stu))}</div>
+                <div class="flex flex-wrap items-center gap-2 text-[11px]" style="color:var(--ink-3)">
+                  <span class="font-mono" dir="ltr">${esc(stu.studentId)}</span>
+                  ${stu.project?.title ? `<span>· ${esc(stu.project.title)}</span>` : ''}
+                </div>
+              </div>
+              <button type="button" id="cal-detail-open-student" class="btn-solid py-1.5 px-3 text-xs shrink-0">
+                ورود به پرونده دانشجو ←
+              </button>
+            </div>
+            ${(stuGh || stuLive) ? `
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${stuGh ? `<a href="${esc(stuGh)}" target="_blank" rel="noopener noreferrer" class="btn-ghost-accent py-0.5 px-2 text-[11px] no-underline">GitHub ↗</a>` : ''}
+                ${stuLive ? `<a href="${esc(stuLive)}" target="_blank" rel="noopener noreferrer" class="btn-ghost-accent py-0.5 px-2 text-[11px] no-underline">وب‌سایت مستقرشده ↗</a>` : ''}
+              </div>
+            ` : ''}
+            <div class="pt-2.5 hairline-t space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span class="font-bold">ثبت سریع وضعیت ارائه ${esc(phaseMeta.shortLabel)}:</span>
+                ${phase <= 3 ? '<span style="color:var(--ink-3)">عدم تحویل = کسر ۰.۵ نمره</span>' : ''}
+              </div>
+              <div class="quick-status-group w-full justify-start" role="group" aria-label="وضعیت ارائه این فاز">
+                ${STATUS_BTNS.map((b) => `
+                  <button type="button" data-detail-set-phase="${esc(b.key)}" class="quick-status-btn flex-1 ${stuPhaseStatus === b.key ? 'is-active' : ''}" data-status="${esc(b.key)}">
+                    ${esc(b.label)}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        ` : `
+          <div class="portal-alert space-y-2.5" data-tone="${ev.isAvailableSlot ? 'neutral' : 'warn'}">
+            <div class="text-xs font-bold">
+              ${ev.isAvailableSlot ? 'این تایم هنوز توسط دانشجویی رزرو نشده است.' : 'این رویداد به دانشجویی متصل نشده است.'}
+            </div>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <select id="cal-detail-assign-select" class="field-input text-xs flex-1">
+                <option value="">انتخاب دانشجو برای اتصال به این رویداد...</option>
+                ${stuOptions}
+              </select>
+              <button type="button" id="cal-detail-assign-btn" class="btn-solid text-xs shrink-0">اتصال به دانشجو</button>
+            </div>
+          </div>
+        `}
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="surface-well rounded-lg p-3">
+            <div class="type-kicker">زمان برگزاری</div>
+            <div class="font-bold mt-0.5">${esc(formatJalaliDate(ev.startAt))}</div>
+            <div class="text-[11px] mt-0.5" style="color:var(--ink-2)">ساعت ${esc(formatTime(ev.startAt))}${ev.endAt ? ` تا ${esc(formatTime(ev.endAt))}` : ''}</div>
+          </div>
+          <div class="surface-well rounded-lg p-3">
+            <div class="type-kicker">مکان / نحوه برگزاری</div>
+            <div class="font-bold mt-0.5">${esc(modeInfo.label)}</div>
+            <div class="text-[11px] mt-0.5" style="color:var(--ink-2)">${ev.location ? esc(ev.location) : 'مکان ثبت نشده'}</div>
+          </div>
+          ${freeze ? `
+            <div class="portal-alert sm:col-span-2 py-2 px-3" data-tone="warn">
+              مهلت فریز کد (۴ ساعت پیش از ارائه): <strong>${esc(freeze)}</strong>
+            </div>
+          ` : ''}
+          ${ev.note ? `
+            <div class="surface-well rounded-lg p-3 sm:col-span-2">
+              <div class="type-kicker">یادداشت</div>
+              <div class="mt-1 whitespace-pre-line">${esc(ev.note)}</div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      bodyEl.querySelector('#cal-detail-copy-meet')?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(meetHref);
+          toast('لینک جلسه کپی شد.', 'success');
+        } catch {
+          toast('امکان کپی خودکار وجود ندارد؛ لینک را مستقیم باز کنید.', 'warn');
+        }
+      });
+
+      bodyEl.querySelector('#cal-detail-open-student')?.addEventListener('click', () => {
+        closeModal('calendar-event-detail-modal');
+        openStudentDrawer(stu.id, 'info');
+      });
+
+      bodyEl.querySelectorAll('[data-detail-set-phase]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const status = btn.getAttribute('data-detail-set-phase');
+          try {
+            const res = await api(`/api/instructor/students/${encodeURIComponent(stu.id)}/phases`, {
+              method: 'PUT',
+              body: { phase, status }
+            });
+            const idx = state.students.findIndex((s) => s.id === stu.id);
+            if (idx >= 0 && res.student) {
+              state.students[idx] = res.student;
+            } else if (stu.phaseDeliveries) {
+              stu.phaseDeliveries[phase] = {
+                ...(stu.phaseDeliveries[phase] || {}),
+                status,
+                updatedAt: new Date().toISOString()
+              };
+            }
+            toast(`وضعیت ${phaseMeta.shortLabel} برای ${fullName(stu)} به «${DELIVERY_STATUS_META[status]?.label || status}» ثبت شد.`, 'success');
+            openCalendarEventDetailModal(ev);
+          } catch (err) {
+            toast(err.message, 'danger');
+          }
+        });
+      });
+
+      bodyEl.querySelector('#cal-detail-assign-btn')?.addEventListener('click', async () => {
+        const selectedId = bodyEl.querySelector('#cal-detail-assign-select')?.value;
+        if (!selectedId) {
+          toast('ابتدا دانشجوی مورد نظر را انتخاب کنید.', 'warn');
+          return;
+        }
+        try {
+          const res = await api(`/api/instructor/calendar/events/${encodeURIComponent(ev.id)}`, {
+            method: 'PUT',
+            body: { matchedUserId: selectedId }
+          });
+          toast('رویداد با موفقیت به دانشجو متصل شد.', 'success');
+          await loadDashboard({ preserveRubricDraft: true });
+          const updated = state.calendarEvents.find((x) => x.id === ev.id) || res.event;
+          if (updated) openCalendarEventDetailModal(updated);
+        } catch (err) {
+          toast(err.message, 'danger');
+        }
+      });
+    }
+
+    openModal('calendar-event-detail-modal');
   }
 
   function populateEventModalStudents(selectedId = '') {
@@ -1988,10 +2681,38 @@
     }
   }
 
+  function updateCourseTermPreviews() {
+    const sVal = document.getElementById('ci-term-start')?.value || '';
+    const eVal = document.getElementById('ci-term-end')?.value || '';
+    const sEl = document.getElementById('ci-term-start-jalali');
+    const eEl = document.getElementById('ci-term-end-jalali');
+    if (sEl) sEl.textContent = sVal ? `معادل شمسی: ${formatJalaliDate(`${sVal}T12:00:00Z`)}` : '';
+    if (eEl) eEl.textContent = eVal ? `معادل شمسی: ${formatJalaliDate(`${eVal}T12:00:00Z`)}` : '';
+  }
+
   /* ========================================================================
-     نمای ۶: کادر آموزشی، رمز عبور و پشتیبان (Settings)
+     نمای ۶: تنظیمات درس، ترم، کادر آموزشی، رمز عبور و پشتیبان (Settings)
      ======================================================================== */
   function renderSettingsView() {
+    const ci = state.courseInfo || {};
+    const setVal = (id, v) => {
+      const el = document.getElementById(id);
+      if (el) el.value = v || '';
+    };
+    setVal('ci-course-title', ci.courseTitle);
+    setVal('ci-term-title', ci.termTitle);
+    setVal('ci-course-code', ci.courseCode);
+    setVal('ci-university', ci.university);
+    setVal('ci-instructor-name', ci.instructorName);
+    setVal('ci-ta-names', ci.taNames);
+    setVal('ci-class-schedule', ci.classSchedule);
+    setVal('ci-term-start', ci.termStartDate);
+    setVal('ci-term-end', ci.termEndDate);
+    setVal('ci-channel-label', ci.courseChannelLabel);
+    setVal('ci-channel-url', ci.courseChannelUrl);
+    setVal('ci-description', ci.description);
+    updateCourseTermPreviews();
+
     const staffEl = document.getElementById('staff-list-container');
     if (!staffEl) return;
 
@@ -2040,7 +2761,7 @@
       btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
     });
 
-    ['add-student-modal', 'calendar-config-modal', 'calendar-event-modal'].forEach((mid) => {
+    ['add-student-modal', 'calendar-config-modal', 'calendar-event-modal', 'calendar-event-detail-modal', 'batch-slots-modal'].forEach((mid) => {
       const m = document.getElementById(mid);
       m?.addEventListener('click', (e) => {
         if (e.target === m) closeModal(mid);
@@ -2061,8 +2782,168 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        closeCalMoreMenu();
         if (state.drawer.open) closeStudentDrawer();
-        ['add-student-modal', 'calendar-config-modal', 'calendar-event-modal'].forEach(closeModal);
+        ['add-student-modal', 'calendar-config-modal', 'calendar-event-modal', 'calendar-event-detail-modal', 'batch-slots-modal'].forEach(closeModal);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const dropdown = e.target.closest('.portal-dropdown');
+      if (!dropdown) closeCalMoreMenu();
+    });
+
+    // منوی ابزارهای تقویم
+    document.getElementById('cal-more-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const menu = document.getElementById('cal-more-menu');
+      const btn = document.getElementById('cal-more-btn');
+      if (!menu) return;
+      const opening = menu.classList.contains('is-hidden');
+      menu.classList.toggle('is-hidden', !opening);
+      if (btn) btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+    });
+    document.getElementById('cal-more-menu')?.querySelectorAll('.portal-dropdown-item').forEach((item) => {
+      item.addEventListener('click', () => closeCalMoreMenu());
+    });
+
+    // دکمه‌های فوتر مودال مشاهده جزئیات رویداد
+    document.getElementById('cal-detail-edit-btn')?.addEventListener('click', () => {
+      const ev = state.calendarEvents.find((x) => x.id === state.viewingEventId);
+      closeModal('calendar-event-detail-modal');
+      if (ev) openCalendarEventModal(ev);
+    });
+    document.getElementById('cal-detail-delete-btn')?.addEventListener('click', async () => {
+      const evId = state.viewingEventId;
+      if (!evId) return;
+      const ok = await confirmAction({
+        title: 'حذف نوبت ارائه',
+        message: 'آیا این نوبت ارائه از تقویم حذف شود؟',
+        okLabel: 'حذف نوبت',
+        danger: true
+      });
+      if (!ok) return;
+      try {
+        await api(`/api/instructor/calendar/events/${encodeURIComponent(evId)}`, { method: 'DELETE' });
+        toast('نوبت ارائه حذف شد.', 'success');
+        closeModal('calendar-event-detail-modal');
+        await loadDashboard({ preserveRubricDraft: true });
+        if (state.drawer.open && state.drawer.studentId) {
+          await refreshStudentDrawerData();
+        }
+      } catch (err) {
+        toast(err.message, 'danger');
+      }
+    });
+
+    // سوییچ نمای دانشجویان (جدول / ثبت سریع ارائه‌ها)
+    document.querySelectorAll('[data-students-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => setStudentsViewMode(btn.getAttribute('data-students-mode')));
+    });
+
+    document.querySelectorAll('[data-quick-phase]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.quickPhase = Number(btn.getAttribute('data-quick-phase') || 1);
+        renderQuickPhasesView();
+      });
+    });
+
+    document.getElementById('quick-phase-search')?.addEventListener('input', (e) => {
+      state.quickPhaseSearch = e.target.value;
+      renderQuickPhasesView();
+    });
+
+    document.getElementById('quick-phase-filter')?.addEventListener('change', (e) => {
+      state.quickPhaseFilter = e.target.value || 'all';
+      renderQuickPhasesView();
+    });
+
+    document.getElementById('quick-mark-pending-submitted-btn')?.addEventListener('click', () => {
+      const phase = Number(state.quickPhase || 1);
+      const rows = getQuickPhaseRows();
+      let changed = 0;
+      rows.forEach(({ stu, effective }) => {
+        if ((effective.status || 'pending') === 'pending') {
+          const key = getQuickPhaseKey(stu.id, phase);
+          const next = { studentId: stu.id, phase, status: 'submitted', note: effective.note || '' };
+          if (isQuickPhaseEntryDirty(stu, phase, next)) {
+            state.quickPhaseDraft[key] = next;
+            changed += 1;
+          }
+        }
+      });
+      if (changed > 0) {
+        renderQuickPhasesView();
+        toast(`${toFaDigits(changed)} دانشجوی در انتظار به «تحویل ✓» تغییر یافت. برای ثبت نهایی دکمه ذخیره را بزنید.`, 'info');
+      } else {
+        toast('دانشجوی در انتظاری در لیست فعلی وجود ندارد.', 'warn');
+      }
+    });
+
+    document.getElementById('quick-phase-discard-btn')?.addEventListener('click', () => {
+      state.quickPhaseDraft = {};
+      renderQuickPhasesView();
+      toast('تغییرات ذخیره‌نشده لغو شد.', 'info');
+    });
+
+    document.getElementById('quick-phase-save-btn')?.addEventListener('click', async () => {
+      const updates = Object.values(state.quickPhaseDraft);
+      if (updates.length === 0) return;
+      const btn = document.getElementById('quick-phase-save-btn');
+      if (btn) btn.disabled = true;
+      try {
+        const res = await api('/api/instructor/phases/batch', {
+          method: 'PUT',
+          body: { updates }
+        });
+        state.quickPhaseDraft = {};
+        toast(`وضعیت ارائه ${toFaDigits(res.updatedCount || updates.length)} دانشجو با موفقیت ثبت شد.`, 'success');
+        const scrollY = window.scrollY;
+        await loadDashboard({ preserveRubricDraft: true });
+        window.scrollTo({ top: scrollY });
+      } catch (err) {
+        toast(err.message, 'danger');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    document.getElementById('calendar-clear-filter-btn')?.addEventListener('click', () => {
+      state.calendarStudentFilter = 'all';
+      renderCalendarView();
+    });
+
+    // فرم مشخصات درس و ترم جاری
+    document.getElementById('ci-term-start')?.addEventListener('input', updateCourseTermPreviews);
+    document.getElementById('ci-term-end')?.addEventListener('input', updateCourseTermPreviews);
+    document.getElementById('course-info-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        courseTitle: document.getElementById('ci-course-title').value.trim(),
+        termTitle: document.getElementById('ci-term-title').value.trim(),
+        courseCode: document.getElementById('ci-course-code').value.trim(),
+        university: document.getElementById('ci-university').value.trim(),
+        instructorName: document.getElementById('ci-instructor-name').value.trim(),
+        taNames: document.getElementById('ci-ta-names').value.trim(),
+        classSchedule: document.getElementById('ci-class-schedule').value.trim(),
+        termStartDate: document.getElementById('ci-term-start').value.trim(),
+        termEndDate: document.getElementById('ci-term-end').value.trim(),
+        courseChannelLabel: document.getElementById('ci-channel-label').value.trim(),
+        courseChannelUrl: document.getElementById('ci-channel-url').value.trim(),
+        description: document.getElementById('ci-description').value.trim()
+      };
+      try {
+        const res = await api('/api/instructor/course-info', {
+          method: 'PUT',
+          body: payload
+        });
+        state.courseInfo = res.courseInfo || payload;
+        if (res.calendarConfig) state.calendarConfig = res.calendarConfig;
+        toast('مشخصات درس و ترم جاری ذخیره شد.', 'success');
+        renderShellHeader();
+        renderOverviewCourseBanner();
+      } catch (err) {
+        toast(err.message, 'danger');
       }
     });
 
@@ -2110,7 +2991,30 @@
       }
     });
 
-    // طراحی ماتریس روبریک
+    // طراحی و مشاهده ماتریس روبریک
+    document.getElementById('rubric-edit-btn')?.addEventListener('click', () => {
+      state.rubricDraft = cloneRubric(state.rubric);
+      state.rubricDirty = false;
+      state.rubricEditMode = true;
+      renderRubricDesigner();
+    });
+
+    document.getElementById('rubric-cancel-edit-btn')?.addEventListener('click', async () => {
+      if (state.rubricDirty) {
+        const ok = await confirmAction({
+          title: 'انصراف از ویرایش روبریک',
+          message: 'تغییرات ذخیره‌نشده شما از بین می‌رود. آیا مطمئن هستید؟',
+          okLabel: 'انصراف و بازگشت به مشاهده',
+          danger: true
+        });
+        if (!ok) return;
+      }
+      state.rubricDraft = cloneRubric(state.rubric);
+      state.rubricDirty = false;
+      state.rubricEditMode = false;
+      renderRubricDesigner();
+    });
+
     document.querySelectorAll('[data-rubric-phase]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.rubricPhaseFilter = btn.getAttribute('data-rubric-phase') || 'all';
@@ -2151,6 +3055,7 @@
         state.rubric = res.rubric || [];
         state.rubricDraft = cloneRubric(state.rubric);
         state.rubricDirty = false;
+        state.rubricEditMode = false;
         toast('ماتریس روبریک ذخیره و نمرات بازمحاسبه شد.', 'success');
         await loadDashboard();
       } catch (err) {

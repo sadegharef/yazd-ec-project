@@ -54,8 +54,10 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
             </span>
             <div class="leading-snug min-w-0">
-              <div class="text-xs font-bold truncate">پرتال دانشجو</div>
-              <div class="text-[11px] font-light truncate" style="color:var(--ink-3)">تجارت الکترونیکی · دانشگاه یزد</div>
+              <div id="student-sidebar-course-title" class="text-xs font-bold truncate">تجارت الکترونیکی</div>
+              <div class="flex items-center gap-1.5 min-w-0 mt-0.5">
+                <span id="student-sidebar-term-badge" class="status-badge status-badge--accent text-[10px] px-1.5 py-0 truncate is-hidden"></span>
+              </div>
             </div>
           </div>
           <button type="button" id="close-mobile-sidebar" class="lg:hidden btn-quiet py-1 px-2 text-xs" aria-label="بستن منو">✕</button>
@@ -209,6 +211,9 @@
                 <button type="button" data-jump-view="self-eval" class="btn-solid text-xs">تکمیل خودارزیابی</button>
               </div>
             </div>
+
+            <!-- کارت شناسنامه درس و ترم جاری -->
+            <div id="student-overview-course-card" class="surface-sheet rounded-2xl p-4 sm:p-5 is-hidden"></div>
 
             <!-- ۴ کارت شاخص کلیدی (KPI) -->
             <div id="overview-kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>

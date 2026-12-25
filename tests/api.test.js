@@ -840,6 +840,147 @@ describe('Yazd EC Portal Backend API & Security', () => {
     assert.equal(dashAfterCancel.json.availableSlots.some((s) => s.id === openSlot.id), true);
   });
 
+  test('Course & term info API: public read, instructor update, validation, and calendarConfig sync', async () => {
+    // Public read without auth
+    const anon = new ApiClient(baseUrl);
+    const pubRes = await anon.get('/api/course-info');
+    assert.equal(pubRes.status, 200);
+    assert.equal(pubRes.json.ok, true);
+    assert.ok(pubRes.json.courseInfo.courseTitle);
+    assert.ok(pubRes.json.courseInfo.termTitle);
+    assertNoSecrets(pubRes.json, 'public course-info');
+
+    // Student cannot edit courseInfo
+    const stu = new ApiClient(baseUrl);
+    const stuLogin = await stu.post('/api/auth/login', {
+      username: '40219383',
+      password: 'Ostad@2026'
+    });
+    assert.equal(stuLogin.status, 200);
+    const forbidRes = await stu.put('/api/instructor/course-info', {
+      courseTitle: 'تغییر غیرمجاز'
+    });
+    assert.equal(forbidRes.status, 403);
+
+    // Instructor login
+    const inst = new ApiClient(baseUrl);
+    const instLogin = await inst.post('/api/auth/login', {
+      username: 'a.mostafavi',
+      password: 'Mostafavi@2026'
+    });
+    assert.equal(instLogin.status, 200);
+
+    // Validation: invalid channel URL
+    const badUrl = await inst.put('/api/instructor/course-info', {
+      courseTitle: 'تجارت الکترونیکی',
+      courseChannelUrl: 'javascript:alert(1)'
+    });
+    assert.equal(badUrl.status, 400);
+    assert.equal(badUrl.json.error, 'INVALID_URL');
+
+    // Validation: inverted term date range
+    const badDates = await inst.put('/api/instructor/course-info', {
+      courseTitle: 'تجارت الکترونیکی',
+      termStartDate: '2026-06-01',
+      termEndDate: '2026-02-01'
+    });
+    assert.equal(badDates.status, 400);
+    assert.equal(badDates.json.error, 'INVALID_DATE_RANGE');
+
+    // Valid update
+    const updRes = await inst.put('/api/instructor/course-info', {
+      courseTitle: 'تجارت الکترونیکی پیشرفته',
+      courseCode: '40112-01',
+      university: 'دانشگاه یزد · مهندسی کامپیوتر',
+      termTitle: 'نیم‌سال اول ۱۴۰۵–۱۴۰۶',
+      termStartDate: '2026-09-23',
+      termEndDate: '2027-01-20',
+      instructorName: 'دکتر سید اکبر مصطفوی',
+      taNames: 'محمد صادق عارف',
+      classSchedule: 'دوشنبه‌ها ۱۰ تا ۱۲ · کلاس ۲۰۴',
+      courseChannelLabel: 'کانال رسمی درس',
+      courseChannelUrl: 'https://t.me/yazd_ec_course',
+      description: 'پروژه عملی در ۴ فاز'
+    });
+    assert.equal(updRes.status, 200);
+    assert.equal(updRes.json.courseInfo.courseTitle, 'تجارت الکترونیکی پیشرفته');
+    assert.equal(updRes.json.courseInfo.termTitle, 'نیم‌سال اول ۱۴۰۵–۱۴۰۶');
+    assert.equal(updRes.json.calendarConfig.termStartDate, '2026-09-23');
+    assert.equal(updRes.json.calendarConfig.termEndDate, '2027-01-20');
+
+    // Reflected in both instructor and student dashboards
+    const instDash = await inst.get('/api/instructor/dashboard');
+    assert.equal(instDash.status, 200);
+    assert.equal(instDash.json.courseInfo.courseCode, '40112-01');
+
+    const stuDash = await stu.get('/api/student/dashboard');
+    assert.equal(stuDash.status, 200);
+    assert.equal(stuDash.json.courseInfo.courseTitle, 'تجارت الکترونیکی پیشرفته');
+    assert.equal(stuDash.json.courseInfo.courseChannelUrl, 'https://t.me/yazd_ec_course');
+
+    // Two-way sync: updating calendarConfig term dates updates courseInfo too
+    const calUpd = await inst.put('/api/instructor/calendar/config', {
+      termStartDate: '2026-09-25',
+      termEndDate: '2027-01-25'
+    });
+    assert.equal(calUpd.status, 200);
+    const afterSync = await anon.get('/api/course-info');
+    assert.equal(afterSync.json.courseInfo.termStartDate, '2026-09-25');
+    assert.equal(afterSync.json.courseInfo.termEndDate, '2027-01-25');
+  });
+
+  test('Batch phase delivery statuses API: auth, validation, atomic update, and penalty recalculation', async () => {
+    const stu = new ApiClient(baseUrl);
+    await stu.post('/api/auth/login', {
+      username: '40219383',
+      password: 'Ostad@2026'
+    });
+    const stuForbid = await stu.put('/api/instructor/phases/batch', {
+      updates: [{ studentId: '40219383', phase: 1, status: 'submitted' }]
+    });
+    assert.equal(stuForbid.status, 403);
+
+    const inst = new ApiClient(baseUrl);
+    await inst.post('/api/auth/login', {
+      username: 'a.mostafavi',
+      password: 'Mostafavi@2026'
+    });
+
+    // Empty batch rejected
+    const emptyBatch = await inst.put('/api/instructor/phases/batch', { updates: [] });
+    assert.equal(emptyBatch.status, 400);
+
+    // Invalid status rejected atomically (no partial mutation)
+    const badBatch = await inst.put('/api/instructor/phases/batch', {
+      updates: [
+        { studentId: '40219383', phase: 1, status: 'submitted' },
+        { studentId: '40220593', phase: 1, status: 'bogus_status' }
+      ]
+    });
+    assert.equal(badBatch.status, 400);
+    assert.equal(badBatch.json.error, 'INVALID_STATUS');
+
+    // Valid batch update across multiple students and phases
+    const okBatch = await inst.put('/api/instructor/phases/batch', {
+      updates: [
+        { studentId: '40219383', phase: 1, status: 'submitted', note: 'ارائه عالی' },
+        { studentId: '40220593', phase: 1, status: 'missed', note: 'غایب در جلسه' },
+        { studentId: '40220593', phase: 2, status: 'missed' }
+      ]
+    });
+    assert.equal(okBatch.status, 200);
+    assert.equal(okBatch.json.updatedCount, 2);
+
+    const stu1Detail = await inst.get('/api/instructor/students/40219383');
+    assert.equal(stu1Detail.json.student.phaseDeliveries['1'].status, 'submitted');
+    assert.equal(stu1Detail.json.student.phaseDeliveries['1'].note, 'ارائه عالی');
+
+    const stu2Detail = await inst.get('/api/instructor/students/40220593');
+    assert.equal(stu2Detail.json.student.phaseDeliveries['1'].status, 'missed');
+    assert.equal(stu2Detail.json.student.phaseDeliveries['2'].status, 'missed');
+    assert.equal(stu2Detail.json.student.evaluation.milestonePenalty, 1);
+  });
+
   test('Static server security: public pages & assets return 200, sensitive paths return 403', async () => {
     const publicPaths = [
       '/',

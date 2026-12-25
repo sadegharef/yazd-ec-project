@@ -68,6 +68,34 @@ document.addEventListener('DOMContentLoaded', async () => {
     togglePassBtn.textContent = isPassword ? 'پنهان' : 'نمایش';
   });
 
+  // بارگذاری اطلاعات هویتی درس و ترم جاری برای نمایش در صفحه ورود
+  try {
+    const ciRes = await pc.api('/api/course-info', { skipAuthRedirect: true });
+    const ci = ciRes?.courseInfo;
+    if (ci) {
+      const mastheadEl = document.getElementById('login-masthead-course');
+      const univEl = document.getElementById('login-course-university');
+      const termEl = document.getElementById('login-course-term');
+      if (ci.courseTitle) {
+        if (mastheadEl) {
+          mastheadEl.textContent = ci.termTitle
+            ? `پرتال درس ${ci.courseTitle} — ${ci.termTitle}`
+            : `پرتال درس ${ci.courseTitle}`;
+        }
+        document.title = `ورود به پرتال | درس ${ci.courseTitle}${ci.termTitle ? ` (${ci.termTitle})` : ''}`;
+      }
+      if (univEl && ci.university) {
+        univEl.textContent = ci.university;
+      }
+      if (termEl && ci.termTitle) {
+        termEl.textContent = ci.termTitle;
+        termEl.classList.remove('is-hidden');
+      }
+    }
+  } catch {
+    // نمایش مقدار پیش‌فرض در صورت خطای موقت
+  }
+
   // بررسی نشست فعال در زمان بارگذاری صفحه
   try {
     const me = await pc.api('/api/auth/me', { skipAuthRedirect: true });

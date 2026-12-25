@@ -51,9 +51,11 @@
             <span class="w-7 h-7 rounded inline-flex items-center justify-center surface-sheet shrink-0" style="color:var(--accent)">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>
             </span>
-            <div class="leading-snug">
-              <div class="text-xs font-bold">پروژه تجارت الکترونیکی</div>
-              <div class="text-[11px] font-light" style="color:var(--ink-3)">پنل استاد و دستیار تدریس</div>
+            <div class="leading-snug min-w-0">
+              <div id="sidebar-course-title" class="text-xs font-bold truncate">پروژه تجارت الکترونیکی</div>
+              <div class="flex items-center gap-1.5 min-w-0 mt-0.5">
+                <span id="sidebar-term-badge" class="status-badge status-badge--accent text-[10px] px-1.5 py-0 truncate is-hidden"></span>
+              </div>
             </div>
           </a>
           <button type="button" id="close-mobile-sidebar" class="lg:hidden btn-quiet py-1 px-2 text-xs" aria-label="بستن منو">✕</button>
@@ -93,7 +95,7 @@
               <button type="button" class="portal-nav-btn" data-view="rubric">
                 <span class="portal-nav-meta">
                   <span class="nav-chapter-num">۰۳</span>
-                  <span>طراحی ماتریس روبریک</span>
+                  <span>ماتریس روبریک</span>
                 </span>
               </button>
             </li>
@@ -119,7 +121,7 @@
               <button type="button" class="portal-nav-btn" data-view="settings">
                 <span class="portal-nav-meta">
                   <span class="nav-chapter-num">۰۶</span>
-                  <span>کادر آموزشی، رمز و پشتیبان</span>
+                  <span>تنظیمات درس، ترم و کادر</span>
                 </span>
               </button>
             </li>
@@ -187,6 +189,8 @@
             </div>
           </div>
 
+          <div id="overview-course-banner" class="surface-sheet rounded-xl p-4 is-hidden"></div>
+
           <div id="overview-kpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -232,60 +236,120 @@
               <div class="type-kicker">۰۲ · پرونده پروژه و ارزیابی دانشجویان</div>
               <h1 class="type-section-title text-xl md:text-2xl m-0">مدیریت دانشجویان و ارزیابی</h1>
             </div>
-            <button type="button" id="open-add-student-btn" class="btn-solid text-xs">+ افزودن دانشجوی جدید</button>
-          </div>
-
-          <div class="surface-sheet rounded-xl p-4 flex flex-col md:flex-row items-stretch md:items-center gap-3">
-            <div class="flex-1">
-              <input
-                type="search"
-                id="student-search-input"
-                class="field-input"
-                placeholder="جستجو بر اساس نام، شماره دانشجویی یا عنوان پروژه..."
-              />
-            </div>
-            <div class="md:w-64">
-              <select id="student-filter-select" class="field-input" aria-label="فیلتر دانشجویان">
-                <option value="all">همه دانشجویان</option>
-                <option value="has_links">دارای لینک (GitHub / سایت)</option>
-                <option value="self_eval_submitted">خودارزیابی ثبت‌شده</option>
-                <option value="grade_published">نمره منتشرشده</option>
-                <option value="has_missed">دارای فاز تحویل‌نشده (جریمه)</option>
-                <option value="has_pending">دارای فاز در انتظار تحویل</option>
-              </select>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex items-center gap-1 p-1 rounded-lg surface-well" role="tablist" aria-label="نمای دانشجویان">
+                <button type="button" data-students-mode="table" class="sim-mode-btn is-active text-xs">نمای پرونده‌ها</button>
+                <button type="button" data-students-mode="quick-phases" class="sim-mode-btn text-xs">ثبت سریع وضعیت ارائه‌ها</button>
+              </div>
+              <button type="button" id="open-add-student-btn" class="btn-solid text-xs">+ افزودن دانشجوی جدید</button>
             </div>
           </div>
 
-          <div class="table-scroll-wrap">
-            <table class="w-full text-right border-collapse min-w-[820px]">
-              <thead>
-                <tr class="hairline-b text-xs" style="background:var(--bg-subtle);color:var(--ink-2)">
-                  <th class="py-3 px-4 font-bold">دانشجو و شماره دانشجویی</th>
-                  <th class="py-3 px-4 font-bold">پروژه و لینک‌ها</th>
-                  <th class="py-3 px-4 font-bold">تحویل فاز ۱ تا ۴</th>
-                  <th class="py-3 px-4 font-bold">خودارزیابی</th>
-                  <th class="py-3 px-4 font-bold">نمره نهایی</th>
-                  <th class="py-3 px-4 font-bold text-left">عملیات</th>
-                </tr>
-              </thead>
-              <tbody id="students-table-body" class="text-xs divide-y" style="border-color:var(--line)"></tbody>
-            </table>
+          <div id="students-table-mode" class="space-y-4">
+            <div class="surface-sheet rounded-xl p-4 flex flex-col md:flex-row items-stretch md:items-center gap-3">
+              <div class="flex-1">
+                <input
+                  type="search"
+                  id="student-search-input"
+                  class="field-input"
+                  placeholder="جستجو بر اساس نام، شماره دانشجویی یا عنوان پروژه..."
+                />
+              </div>
+              <div class="md:w-64">
+                <select id="student-filter-select" class="field-input" aria-label="فیلتر دانشجویان">
+                  <option value="all">همه دانشجویان</option>
+                  <option value="has_links">دارای لینک (GitHub / سایت)</option>
+                  <option value="self_eval_submitted">خودارزیابی ثبت‌شده</option>
+                  <option value="grade_published">نمره منتشرشده</option>
+                  <option value="has_missed">دارای فاز تحویل‌نشده (جریمه)</option>
+                  <option value="has_pending">دارای فاز در انتظار تحویل</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-scroll-wrap">
+              <table class="w-full text-right border-collapse min-w-[820px]">
+                <thead>
+                  <tr class="hairline-b text-xs" style="background:var(--bg-subtle);color:var(--ink-2)">
+                    <th class="py-3 px-4 font-bold">دانشجو و شماره دانشجویی</th>
+                    <th class="py-3 px-4 font-bold">پروژه و لینک‌ها</th>
+                    <th class="py-3 px-4 font-bold">تحویل فاز ۱ تا ۴</th>
+                    <th class="py-3 px-4 font-bold">خودارزیابی</th>
+                    <th class="py-3 px-4 font-bold">نمره نهایی</th>
+                    <th class="py-3 px-4 font-bold text-left">عملیات</th>
+                  </tr>
+                </thead>
+                <tbody id="students-table-body" class="text-xs divide-y" style="border-color:var(--line)"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="students-quick-phases-mode" class="space-y-4 is-hidden">
+            <div class="surface-sheet rounded-xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-1.5" id="quick-phase-selector">
+                  <button type="button" data-quick-phase="1" class="sim-mode-btn is-active">فاز ۱</button>
+                  <button type="button" data-quick-phase="2" class="sim-mode-btn">فاز ۲</button>
+                  <button type="button" data-quick-phase="3" class="sim-mode-btn">فاز ۳</button>
+                  <button type="button" data-quick-phase="4" class="sim-mode-btn">فاز ۴</button>
+                </div>
+                <button type="button" id="quick-mark-pending-submitted-btn" class="btn-ghost-accent text-xs py-1.5 px-3">
+                  علامت‌گذاری در انتظارهای این لیست به «تحویل ✓»
+                </button>
+              </div>
+              <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+                <div class="flex-1">
+                  <input
+                    type="search"
+                    id="quick-phase-search"
+                    class="field-input"
+                    placeholder="جستجو در این لیست بر اساس نام، شماره دانشجویی یا پروژه..."
+                  />
+                </div>
+                <div class="md:w-64">
+                  <select id="quick-phase-filter" class="field-input" aria-label="فیلتر لیست ثبت سریع">
+                    <option value="all">همه دانشجویان</option>
+                    <option value="scheduled">دارای نوبت ارائه در این فاز</option>
+                    <option value="today">ارائه‌های امروز</option>
+                    <option value="pending">فقط در انتظارها</option>
+                  </select>
+                </div>
+              </div>
+              <div id="quick-phase-summary-line" class="text-[11px]" style="color:var(--ink-3)"></div>
+            </div>
+
+            <div id="quick-phases-list" class="space-y-2.5"></div>
+
+            <div id="quick-phase-save-bar" class="quick-save-bar is-hidden" role="region" aria-label="ذخیره تغییرات گروهی">
+              <div class="flex items-center gap-2 text-xs">
+                <span class="status-badge status-badge--accent" id="quick-phase-dirty-count">۰ تغییر</span>
+                <span style="color:var(--ink-2)">تغییرات ذخیره‌نشده آماده ثبت یکجا هستند.</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="quick-phase-discard-btn" class="btn-quiet text-xs">لغو تغییرات</button>
+                <button type="button" id="quick-phase-save-btn" class="btn-solid text-xs">ذخیره تغییرات</button>
+              </div>
+            </div>
           </div>
         </section>
 
         <!-- ================================================================
-             نمای ۳: طراحی ماتریس روبریک (Rubric Matrix Designer)
+             نمای ۳: ماتریس روبریک (Rubric View & Designer)
              ================================================================ -->
         <section id="view-rubric" class="space-y-6 is-hidden">
           <div class="flex flex-wrap items-end justify-between gap-4 pb-4 hairline-b">
             <div class="space-y-1">
-              <div class="type-kicker">۰۳ · تنظیم معیارها، بارم و سطوح کیفیت</div>
-              <h1 class="type-section-title text-xl md:text-2xl m-0">طراحی ماتریس روبریک</h1>
+              <div class="type-kicker">۰۳ · مشاهده و تنظیم معیارها، بارم و سطوح کیفیت</div>
+              <h1 id="rubric-view-title" class="type-section-title text-xl md:text-2xl m-0">ماتریس روبریک ارزیابی</h1>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="rubric-add-btn" class="btn-ghost-accent text-xs">+ افزودن معیار جدید</button>
-              <button type="button" id="rubric-reset-btn" class="btn-danger-soft text-xs">بازگردانی پیش‌فرض درس</button>
-              <button type="button" id="rubric-save-btn" class="btn-solid text-xs">ذخیره ماتریس روبریک</button>
+              <button type="button" id="rubric-edit-btn" class="btn-solid text-xs">ویرایش روبریک</button>
+              <div id="rubric-edit-actions" class="flex flex-wrap items-center gap-2 is-hidden">
+                <button type="button" id="rubric-add-btn" class="btn-ghost-accent text-xs">+ افزودن معیار جدید</button>
+                <button type="button" id="rubric-reset-btn" class="btn-danger-soft text-xs">بازگردانی پیش‌فرض</button>
+                <button type="button" id="rubric-cancel-edit-btn" class="btn-quiet text-xs">انصراف</button>
+                <button type="button" id="rubric-save-btn" class="btn-solid text-xs">ذخیره تغییرات روبریک</button>
+              </div>
             </div>
           </div>
 
@@ -379,51 +443,136 @@
         <!-- ================================================================
              نمای ۵: تقویم ارائه‌ها و Google Calendar (Calendar)
              ================================================================ -->
-        <section id="view-calendar" class="space-y-6 is-hidden">
+        <section id="view-calendar" class="space-y-4 is-hidden">
           <div class="flex flex-wrap items-end justify-between gap-4 pb-4 hairline-b">
-            <div class="space-y-1">
-              <div class="type-kicker">۰۵ · زمان‌بندی دفاع، همگام‌سازی iCal و فایل .ics</div>
-              <h1 class="type-section-title text-xl md:text-2xl m-0">تقویم ارائه‌ها و Google Calendar</h1>
+            <div class="space-y-1 min-w-0">
+              <div class="type-kicker">۰۵ · زمان‌بندی دفاع و همگام‌سازی تقویم</div>
+              <h1 class="type-section-title text-xl md:text-2xl m-0">تقویم ارائه‌ها</h1>
+              <div id="calendar-sync-status" class="flex flex-wrap items-center gap-2 text-[11px] pt-1" style="color:var(--ink-3)"></div>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="cal-new-event-btn" class="btn-solid text-xs">+ ثبت نوبت ارائه</button>
-              <button type="button" id="cal-batch-slots-btn" class="btn-ghost-accent text-xs">+ ایجاد تایم‌های خالی گروهی</button>
-              <button type="button" id="cal-sync-btn" class="btn-ghost-accent text-xs">همگام‌سازی با Google Calendar</button>
-              <button type="button" id="cal-upload-ics-btn" class="btn-quiet text-xs">آپلود فایل .ics</button>
-              <button type="button" id="cal-config-btn" class="btn-quiet text-xs">تنظیمات اتصال Google Calendar</button>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" id="cal-new-event-btn" class="btn-solid text-xs">+ ثبت نوبت</button>
+              <button type="button" id="cal-sync-btn" class="btn-ghost-accent text-xs">همگام‌سازی</button>
+              <div class="portal-dropdown">
+                <button type="button" id="cal-more-btn" class="btn-quiet text-xs" aria-expanded="false" aria-controls="cal-more-menu">
+                  ابزارها ▾
+                </button>
+                <div id="cal-more-menu" class="portal-dropdown-menu is-hidden" role="menu">
+                  <button type="button" id="cal-batch-slots-btn" class="portal-dropdown-item" role="menuitem">
+                    <span>ایجاد تایم‌های خالی گروهی</span>
+                  </button>
+                  <button type="button" id="cal-upload-ics-btn" class="portal-dropdown-item" role="menuitem">
+                    <span>آپلود فایل .ics</span>
+                  </button>
+                  <div class="portal-dropdown-sep"></div>
+                  <button type="button" id="cal-config-btn" class="portal-dropdown-item" role="menuitem">
+                    <span>تنظیمات Google Calendar و فازها</span>
+                  </button>
+                  <a id="cal-booking-link-item" href="#" target="_blank" rel="noopener noreferrer" class="portal-dropdown-item is-hidden" role="menuitem">
+                    <span>لینک صفحه رزرو گوگل ↗</span>
+                  </a>
+                </div>
+              </div>
               <input type="file" id="quick-ics-file-input" accept=".ics,text/calendar" class="is-hidden" />
             </div>
           </div>
 
-          <div id="calendar-sync-status" class="surface-sheet rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs"></div>
-
-          <!-- صف رویدادهای تخصیص‌نیافته -->
+          <!-- صف جمع‌شونده رویدادهای تخصیص‌نیافته -->
           <div id="calendar-unmatched-section" class="portal-alert is-hidden space-y-3" data-tone="warn"></div>
 
-          <!-- فیلتر دانشجو + ویجت تقویم جلالی -->
-          <div class="surface-sheet rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5 flex-wrap">
-              <label for="calendar-student-filter" class="text-xs font-bold shrink-0">فیلتر دانشجو:</label>
-              <select id="calendar-student-filter" class="field-input sm:w-72">
+          <!-- نوار فیلتر مینیمال دانشجو -->
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="calendar-student-filter" class="font-semibold shrink-0" style="color:var(--ink-2)">نمایش:</label>
+              <select id="calendar-student-filter" class="field-input py-1.5 text-xs w-64 max-w-full">
                 <option value="all">همه دانشجویان و رویدادها</option>
               </select>
+              <button type="button" id="calendar-clear-filter-btn" class="btn-quiet py-1 px-2 text-[11px] is-hidden">پاک کردن فیلتر</button>
             </div>
-            <div class="type-caption">برای ویرایش یا حذف هر نوبت، روی آن در تقویم کلیک کنید.</div>
+            <span id="calendar-filter-count" class="text-[11px]" style="color:var(--ink-3)"></span>
           </div>
 
           <div id="instructor-calendar-widget"></div>
         </section>
 
         <!-- ================================================================
-             نمای ۶: کادر آموزشی، رمز و پشتیبان (Settings)
+             نمای ۶: تنظیمات درس، ترم و کادر آموزشی (Settings)
              ================================================================ -->
         <section id="view-settings" class="space-y-6 is-hidden">
           <div class="flex flex-wrap items-end justify-between gap-4 pb-4 hairline-b">
             <div class="space-y-1">
-              <div class="type-kicker">۰۶ · مدیریت تدریسیاران، امنیت حساب و پشتیبان‌گیری</div>
-              <h1 class="type-section-title text-xl md:text-2xl m-0">کادر آموزشی، رمز عبور و پشتیبان</h1>
+              <div class="type-kicker">۰۶ · شناسنامه درس و ترم، مدیریت تدریسیاران، امنیت حساب و پشتیبان</div>
+              <h1 class="type-section-title text-xl md:text-2xl m-0">تنظیمات درس، ترم و کادر آموزشی</h1>
             </div>
           </div>
+
+          <!-- کارت مشخصات درس و ترم جاری -->
+          <form id="course-info-form" class="surface-sheet rounded-xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 hairline-b">
+              <div>
+                <h2 class="type-subheading text-base m-0">مشخصات درس و ترم جاری</h2>
+                <p class="type-caption m-0">این اطلاعات در صفحه ورود، پنل استاد و پیشخوان دانشجویان نمایش داده می‌شود و تاریخ‌های ترم با فیلتر Google Calendar همگام است.</p>
+              </div>
+              <button type="submit" class="btn-solid text-xs">ذخیره مشخصات درس و ترم</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+              <div class="md:col-span-5">
+                <label for="ci-course-title" class="field-label">عنوان درس</label>
+                <input id="ci-course-title" type="text" class="field-input" placeholder="مثلاً تجارت الکترونیکی" required />
+              </div>
+              <div class="md:col-span-4">
+                <label for="ci-term-title" class="field-label">نام نیم‌سال / ترم جاری</label>
+                <input id="ci-term-title" type="text" class="field-input" placeholder="مثلاً نیم‌سال دوم ۱۴۰۴–۱۴۰۵" />
+              </div>
+              <div class="md:col-span-3">
+                <label for="ci-course-code" class="field-label">کد یا گروه درس (اختیاری)</label>
+                <input id="ci-course-code" type="text" dir="ltr" class="field-input text-left font-mono" placeholder="مثلاً 12345-01" />
+              </div>
+
+              <div class="md:col-span-4">
+                <label for="ci-university" class="field-label">دانشگاه / دانشکده</label>
+                <input id="ci-university" type="text" class="field-input" placeholder="دانشگاه یزد · دانشکده مهندسی کامپیوتر" />
+              </div>
+              <div class="md:col-span-4">
+                <label for="ci-instructor-name" class="field-label">نام استاد درس</label>
+                <input id="ci-instructor-name" type="text" class="field-input" />
+              </div>
+              <div class="md:col-span-4">
+                <label for="ci-ta-names" class="field-label">نام دستیاران تدریس</label>
+                <input id="ci-ta-names" type="text" class="field-input" />
+              </div>
+
+              <div class="md:col-span-4">
+                <label for="ci-class-schedule" class="field-label">زمان و مکان برگزاری کلاس</label>
+                <input id="ci-class-schedule" type="text" class="field-input" placeholder="مثلاً دوشنبه‌ها ۱۰ تا ۱۲ · کلاس ۲۰۳" />
+              </div>
+              <div class="md:col-span-4">
+                <label for="ci-term-start" class="field-label">تاریخ شروع ترم</label>
+                <input id="ci-term-start" type="date" dir="ltr" class="field-input text-left font-mono" />
+                <div id="ci-term-start-jalali" class="field-hint"></div>
+              </div>
+              <div class="md:col-span-4">
+                <label for="ci-term-end" class="field-label">تاریخ پایان ترم</label>
+                <input id="ci-term-end" type="date" dir="ltr" class="field-input text-left font-mono" />
+                <div id="ci-term-end-jalali" class="field-hint"></div>
+              </div>
+
+              <div class="md:col-span-4">
+                <label for="ci-channel-label" class="field-label">عنوان لینک کانال / سامانه درس (اختیاری)</label>
+                <input id="ci-channel-label" type="text" class="field-input" placeholder="مثلاً کانال تلگرام یا سامانه LMS" />
+              </div>
+              <div class="md:col-span-8">
+                <label for="ci-channel-url" class="field-label">نشانی لینک کانال / سامانه درس (اختیاری)</label>
+                <input id="ci-channel-url" type="url" dir="ltr" class="field-input text-left font-mono" placeholder="https://..." />
+              </div>
+
+              <div class="md:col-span-12">
+                <label for="ci-description" class="field-label">توضیح کوتاه درباره ترم یا اهداف درس (اختیاری)</label>
+                <textarea id="ci-description" rows="2" class="field-input" placeholder="مثلاً ضوابط کلی، تمرکز ترم جاری یا یادداشت خوش‌آمدگویی..."></textarea>
+              </div>
+            </div>
+          </form>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <!-- لیست کادر آموزشی و افزودن TA -->
@@ -670,6 +819,35 @@
           <button type="button" id="modal-ics-upload-btn" class="btn-ghost-accent text-xs shrink-0">وارد کردن فایل .ics</button>
         </div>
         <div id="cal-cfg-last-report" class="text-xs" style="color:var(--ink-2)"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       مودال مشاهده جزئیات نوبت ارائه (View Event Detail Modal)
+       ====================================================================== -->
+  <div id="calendar-event-detail-modal" class="modal-backdrop is-hidden" aria-hidden="true">
+    <div class="modal-card modal-card--lg space-y-4" role="dialog" aria-modal="true" aria-label="جزئیات نوبت ارائه">
+      <div class="flex items-start justify-between gap-3 pb-3 hairline-b">
+        <div class="space-y-1.5 min-w-0">
+          <div id="cal-detail-badges" class="flex flex-wrap items-center gap-1.5"></div>
+          <h3 id="cal-detail-title" class="type-subheading text-base m-0">جزئیات نوبت ارائه</h3>
+        </div>
+        <button type="button" data-close-modal="calendar-event-detail-modal" class="btn-quiet py-1 px-2 text-xs shrink-0">✕</button>
+      </div>
+
+      <div id="cal-detail-body" class="space-y-4"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 hairline-t">
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="cal-detail-prev-btn" class="btn-quiet py-1.5 px-2.5 text-xs">→ نوبت قبلی</button>
+          <button type="button" id="cal-detail-next-btn" class="btn-quiet py-1.5 px-2.5 text-xs">نوبت بعدی ←</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="cal-detail-delete-btn" class="btn-danger-soft text-xs">حذف نوبت</button>
+          <button type="button" id="cal-detail-edit-btn" class="btn-ghost-accent text-xs">ویرایش رویداد</button>
+          <button type="button" data-close-modal="calendar-event-detail-modal" class="btn-quiet text-xs">بستن</button>
+        </div>
       </div>
     </div>
   </div>

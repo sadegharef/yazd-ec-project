@@ -748,3 +748,182 @@
   border-color: var(--line);
   opacity: 0.78;
 }
+
+/* ==========================================================================
+   منوی کشویی ابزارها (Portal Dropdown)
+   ========================================================================== */
+.portal-dropdown {
+  position: relative;
+  display: inline-flex;
+}
+
+.portal-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 45;
+  min-width: 230px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 0.75rem;
+  padding: 0.35rem;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.portal-dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--ink-1);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 500;
+  text-align: right;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.portal-dropdown-item:hover {
+  background: var(--bg-hover);
+  color: var(--accent);
+}
+
+.portal-dropdown-sep {
+  height: 1px;
+  background: var(--line);
+  margin: 0.25rem 0.4rem;
+}
+
+/* ==========================================================================
+   ثبت سریع وضعیت ارائه‌ها (Quick Presentation Status Recording)
+   ========================================================================== */
+.quick-phase-row {
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  border-right-width: 3px;
+  border-right-color: transparent;
+  border-radius: 0.85rem;
+  padding: 0.85rem 1rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.quick-phase-row:hover {
+  border-color: var(--line-strong);
+}
+
+.quick-phase-row.is-dirty {
+  border-color: var(--accent-border);
+  border-right-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: var(--shadow-sm);
+}
+
+.quick-status-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border-radius: 0.6rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+}
+
+.quick-status-btn {
+  padding: 0.34rem 0.66rem;
+  border-radius: 0.42rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.quick-status-btn:hover {
+  color: var(--ink-1);
+  background: var(--bg-hover);
+}
+
+.quick-status-btn[data-status="pending"].is-active {
+  background: var(--bg-surface);
+  color: var(--ink-1);
+  border-color: var(--line-strong);
+}
+
+.quick-status-btn[data-status="submitted"].is-active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+}
+
+.quick-status-btn[data-status="late"].is-active {
+  background: var(--warm);
+  color: #ffffff;
+  border-color: var(--warm);
+}
+
+.quick-status-btn[data-status="missed"].is-active {
+  background: var(--danger);
+  color: #ffffff;
+  border-color: var(--danger);
+}
+
+[data-theme="contrast"] .quick-status-btn[data-status="late"].is-active,
+[data-theme="contrast"] .quick-status-btn[data-status="missed"].is-active {
+  color: #000000;
+}
+
+.quick-save-bar {
+  position: sticky;
+  bottom: 1rem;
+  z-index: 35;
+  background: var(--bg-surface);
+  border: 1px solid var(--accent-border);
+  border-radius: 0.9rem;
+  padding: 0.75rem 1.1rem;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+/* سطوح نمایشی روبریک در حالت مشاهده */
+.rubric-read-level {
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-top-width: 2px;
+  border-radius: 0.65rem;
+  padding: 0.7rem 0.8rem;
+}
+
+.rubric-read-level[data-level="excellent"] {
+  border-top-color: var(--accent);
+}
+
+.rubric-read-level[data-level="good"] {
+  border-top-color: var(--accent-border);
+}
+
+.rubric-read-level[data-level="acceptable"] {
+  border-top-color: var(--warm);
+}
+
+.rubric-read-level[data-level="needs_work"] {
+  border-top-color: var(--danger);
+}
